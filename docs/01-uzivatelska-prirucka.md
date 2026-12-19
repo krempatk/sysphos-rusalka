@@ -100,11 +100,9 @@ Modul **Rybníkář** slouží k evidenci rybníkářského hospodaření a auto
    - Tabulky *Vstupy dle skupin* a *Výstupy dle skupin* ukazují souhrn hmotností/objemů a $P_{\text{celk}}$.
    - Tlačítko **Detailní data** v pravém horním rohu karty rozbalí podrobný výpis zadaných položek s odkazem na jejich editaci.
 
-### 4.3 Postup: Ruční zadání nebo úprava bilance rybníka
-1. V modulu **Rybníkář** zvolte požadovaný rok a u vybraného rybníka rozbalte **Detailní data** → klikněte na **Upravit bilanci**.
-2. Formulář je rozdělen na moduly (*Vstupy*, *Výstupy*, *Doplňkové*) a jednotlivé skupiny (*Obsádka*, *Přikrmování*, *Hnojení*, *Výlov*, *Bahno*, *Rybožraví predátoři* aj.).
-3. V každé skupině vyberte druh (ryby, krmiva, hnojiva) a zadejte hmotnost/objem/počet. Tlačítkem pro přidání řádku lze vložit více položek v rámci téže skupiny.
-4. Klikněte na **Uložit** – systém automaticky přepočítá hodnoty $P_{\text{celk}}$ i indikátory hospodaření.
+### 4.3 Prohlížení detailních dat bilance
+1. V modulu **Rybníkář** zvolte požadovaný rok a u vybraného rybníka klikněte na tlačítko **Detailní data**.
+2. Rozbalí se podrobný přehled rozdělený na moduly (*Vstup*, *Výstup*, *Doplňkové*) a jednotlivé skupiny (*Přikrmování*, *Hnojení*, *Obsádka*, *Výlov*, *Bahno*, *Rybožraví predátoři* aj.) včetně jednotlivých druhů, hmotností, použitých konstant $P_{\text{celk}}$ [g/kg] a výsledného $P_{\text{celk}}$ [kg/rok].
 
 ![Detailní data bilance rybníka](img/09-bilance-editace.png)
 
