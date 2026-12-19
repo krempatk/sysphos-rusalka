@@ -1,0 +1,18 @@
+<form n:name="filterForm">
+    <div class="row g-3 align-items-end">
+        {* Vykreslíme všechny formulářové prvky kromě tlačítek *}
+        <div n:foreach="$form->getControls() as $input" n:if="!$input instanceof \Nette\Forms\Controls\SubmitButton" class="col-md-auto">
+            {label $input, class => 'form-label'/}
+            {input $input, class => 'form-control form-control-sm'}
+        </div>
+
+        {* Tlačítko pro zrušení filtru a spinner pro vizuální zpětnou vazbu *}
+        <div class="col-md-auto d-flex align-items-center gap-2">
+            {input reset, class => 'btn btn-light-green btn-sm'}
+            <span class="spinner-border spinner-border-sm text-primary d-none" role="status" aria-hidden="true"></span>
+        </div>
+
+        {* Skryté tlačítko pro odeslání, které bude programově klikáno skriptem *}
+        {input send, class => 'd-none'}
+    </div>
+</form>

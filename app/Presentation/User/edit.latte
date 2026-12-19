@@ -1,0 +1,101 @@
+{block content}
+{form userForm, class => 'form-horizontal'}
+	<div class="d-flex align-items-center mb-3">
+		<a n:href="default" class="btn btn-sm btn-light-green me-2"><i class="fa-solid fa-arrow-left"></i></a>
+		<h1 class="h2 mb-0" n:block="title">{$title}</h1>
+		{input send, class => 'btn btn-sm btn-green ms-auto'}
+	</div>
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+		<div class="card-body p-4">
+			<ul class=error n:if="$form->hasErrors()">
+				<li n:foreach="$form->getErrors() as $error">{$error}</li>
+			</ul>
+			<div class="form-floating mb-3">
+				{input username, class => 'form-control'}
+				{label username /}
+			</div>
+
+			<div class="form-floating mb-3">
+				{input email, class => 'form-control'}
+				{label email /}
+			</div>
+
+			<div class="form-floating">
+				{input password, class => 'form-control'}
+				{label password /}
+			</div>
+			<small class="form-text text-muted d-block mb-3">{$form['password']->getOption('description')}</small>
+			{label permissions /}
+			<div class="table-responsive">
+				{* 0. Data z formuláře jsou již ve správné vnořené struktuře, jen je přiřadíme do proměnné pro další použití. *}
+				{var $permissionsByModule = $form['permissions']->items}
+
+				{* 1. Získáme unikátní názvy oprávnění (Číst, Editovat, ...) pro hlavičku tabulky *}
+				{var $privilegeLabels = []}
+				{foreach $permissionsByModule as $module => $privileges}
+					{foreach $privileges as $id => $label}
+						{var $privilegeLabels[$label] = true}
+					{/foreach}
+				{/foreach}
+				{var $privilegeLabels = array_keys($privilegeLabels)}
+
+				<table class="table table-bordered table-sm">
+					<thead>
+						<tr class="text-center fs-7">
+							<th class="align-top">Modul</th>
+							{foreach $privilegeLabels as $colIndex => $label}
+								<th>
+									{$label}
+									<input type="checkbox" class="form-check-input fs-6 ms-1 check-all-col" data-col="{$colIndex}" title="Vybrat vše ve sloupci">
+								</th>
+							{/foreach}
+						</tr>
+					</thead>
+					<tbody>
+						{foreach $permissionsByModule as $module => $privileges}
+							<tr>
+								<td class="px-3 py-2">{$module}</td>
+								{* 2. Pro snadné dohledání ID prohodíme klíče a hodnoty *}
+								{var $privilegesByLabel = array_flip($privileges)}
+								{foreach $privilegeLabels as $colIndex => $label}
+									<td class="text-center permission-cell">
+										{if isset($privilegesByLabel[$label])}
+											{var $id = $privilegesByLabel[$label]}
+											<input n:name="permissions:$id" class="form-check-input fs-5 permission-checkbox" data-col="{$colIndex}">
+										{else}
+											&ndash;
+										{/if}
+									</td>
+								{/foreach}
+							</tr>
+						{/foreach}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+{/form}
+{/block}
+
+{block scripts}
+<script n:syntax="off">
+$(function() {
+    // Handler pro "Vybrat vše ve sloupci"
+    $('.check-all-col').on('click', function() {
+        const colIndex = $(this).data('col');
+        const isChecked = $(this).prop('checked');
+        $('.permission-checkbox[data-col="' + colIndex + '"]').prop('checked', isChecked);
+    });
+
+    // Handler pro kliknutí na buňku tabulky pro přepnutí checkboxu
+    $('.permission-cell').on('click', function(e) {
+        // Ignorujeme kliknutí přímo na checkbox, abychom zabránili dvojitému přepnutí
+        if (e.target.nodeName === 'INPUT') {
+            return;
+        }
+        // Najdeme checkbox uvnitř buňky a simulujeme na něj kliknutí
+        $(this).find('.permission-checkbox').trigger('click');
+    });
+});
+</script>
+{/block}

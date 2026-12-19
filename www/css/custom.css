@@ -1,0 +1,811 @@
+/* Google Design Tokens */
+:root {
+    --syshpos-gray: #5f6368;
+    --syshpos-border: #dadce0;
+    --border-radius-lg: 20px;
+    --color-green-light-rgb: 133, 181, 56;
+    --color-green-light: rgb(var(--color-green-light-rgb));
+    --color-green-rgb: 67, 144, 131;
+    --color-green: rgb(var(--color-green-rgb));
+    /* Oprava výpočtu padding-right v tom-select.bootstrap5.css pro Firefox a Edge (0px namísto unitless 0) */
+    --ts-pr-clear-button: 0px;
+    --ts-pr-caret: 0px;
+}
+
+/* Obecné styly */
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #3c4043;
+}
+
+.navbar {
+    box-shadow: none;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.navbar-brand {
+    font-weight: 500;
+    color: #5f6368 !important;
+}
+
+.navbar .nav-item {
+    background-color: rgba(var(--color-green-rgb), 0.05);
+    margin: 0 5px;
+    border-radius: 0.375rem;
+}
+
+.navbar .nav-item .nav-link {
+    padding-left: 0.8rem !important;
+    padding-right: 0.8rem !important;
+}
+
+.navbar .nav-item.active,
+.navbar .nav-item:hover {
+    background-color: rgba(var(--color-green-light-rgb), 0.15);
+}
+
+.card {
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--syshpos-border);
+    box-shadow: none;
+    transition: box-shadow 0.2s ease-in-out;
+}
+
+.fs-7 {
+    font-size: 0.9rem;
+}
+
+.fs-8 {
+    font-size: 0.8rem;
+}
+
+.fs-9 {
+    font-size: 0.7rem;
+}
+
+.fs-10 {
+    font-size: 0.6rem;
+}
+
+thead a {
+    text-decoration: none;
+}
+
+thead th {
+    font-size: 0.9rem;
+}
+
+.bg-green {
+    background-color: rgb(var(--color-green-rgb));
+}
+
+.bg-light-green {
+    background-color: rgba(var(--color-green-rgb), 0.07);
+}
+
+.table.transparent {
+    --bs-table-bg: transparent;
+}
+
+.btn-green {
+    background-color: rgba(var(--color-green-rgb), 0.9);
+    border-radius: 0.375rem;
+    color: white;
+}
+
+.btn-outline-green {
+    border-color: rgba(var(--color-green-rgb), 0.9);
+    border-radius: 0.375rem;
+    color: var(--color-green);
+}
+
+.btn-green:focus,
+.btn-green:hover,
+.btn-green:active,
+.btn-green.active,
+.btn-outline-green:focus,
+.btn-outline-green:hover,
+.btn-outline-green:active {
+    background-color: rgba(var(--color-green-rgb), 1) !important;
+    border-color: transparent !important;
+    color: white !important;
+}
+
+.btn-light-green {
+    background-color: rgba(var(--color-green-rgb), 0.07);
+    border-radius: 0.375rem;
+}
+
+.btn-light-green:focus,
+.btn-light-green:hover,
+.btn-light-green:active,
+.btn-light-green.active {
+    background-color: rgba(var(--color-green-light-rgb), 0.15) !important;
+    border-color: transparent !important;
+}
+
+a {
+    color: rgba(var(--color-green-rgb), var(--bs-link-opacity, 1));
+}
+
+.form-check-input:checked {
+    background-color: rgba(var(--color-green-rgb), 0.9);
+    border-color: rgba(var(--color-green-rgb), 0.9);
+}
+
+.form-check-input:focus {
+    border-color: rgb(var(--color-green-light-rgb));
+    box-shadow: 0 0 0 .25rem rgba(var(--color-green-light-rgb), 0.15);
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+    background-color: rgba(var(--color-green-light-rgb), 0.15);
+    color: inherit;
+}
+
+.form-control:focus,
+.form-select:focus,
+.focus .ts-control {
+    border-color: rgba(var(--color-green-light-rgb), 0.4) !important;
+    box-shadow: 0 0 0 .25rem rgba(var(--color-green-light-rgb), 0.15);
+}
+
+.ts-control>input {
+    min-width: 12rem;
+}
+
+.page-link {
+    color: inherit;
+    background-color: rgba(var(--color-green-rgb), 0.07);
+    border: transparent;
+    margin: 2px;
+    min-width: 35px;
+}
+
+.page-link:hover {
+    color: inherit;
+    background-color: rgba(var(--color-green-light-rgb), 0.15);
+}
+
+.active>.page-link,
+.page-link.active {
+    color: inherit;
+    background-color: rgba(var(--color-green-light-rgb), 0.15);
+    border-color: transparent;
+}
+
+.nav-pills .nav-link {
+    color: inherit;
+    background-color: rgba(var(--color-green-rgb), 0.07);
+    margin: 2px;
+    padding: 0.4rem 0.8rem;
+}
+
+.nav-pills .nav-link.active,
+.nav-pills .show>.nav-link {
+    color: inherit;
+    background-color: rgba(var(--color-green-light-rgb), 0.15);
+}
+
+/* Styly pro tabulku s oprávněními v User/edit.latte */
+.permission-cell {
+    cursor: pointer;
+    user-select: none;
+    /* Zabrání označování textu při klikání */
+}
+
+/* --- Generic List View (User, Trash, etc.) --- */
+
+/* Skryje checkboxy ve výchozím stavu */
+.list-view-table .list-view-checkbox {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out, visibility 0.2s;
+}
+
+/* Zobrazí checkbox při najetí na řádek NEBO pokud je tabulka v režimu výběru */
+.list-view-table.selection-mode .list-view-checkbox,
+.list-view-table tbody tr:hover .list-view-checkbox {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Kontejner pro kontextové akce (zobrazí se při výběru) */
+.contextual-actions {
+    display: none;
+    /* Skryto ve výchozím stavu */
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+}
+
+.table {
+    --bs-table-hover-bg: rgba(var(--color-green-light-rgb), 0.07);
+}
+
+/* Proklikávací řádky v tabulkách */
+.list-view-table tbody tr {
+    cursor: pointer;
+}
+
+.list-view-table tbody td {
+    vertical-align: middle;
+}
+
+.text-justify {
+    text-align: justify;
+}
+
+.mh-40p {
+    max-height: 40px;
+}
+
+.mh-80p {
+    max-height: 80px;
+}
+
+.mh-400p {
+    max-height: 400px;
+}
+
+.nw-250p {
+    min-width: 250px;
+}
+
+.mw-750p {
+    max-width: 750px;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+#template-map-widget .position-absolute .btn {
+    width: 29px;
+    height: 29px;
+    max-height: 29px;
+}
+
+/* Styly pro "view-mode" */
+/* Skeleton loader */
+@keyframes skeleton-loading {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeleton {
+    background: #f0f0f0;
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+}
+
+/* Document Widget Dropzone */
+#file-drop-zone {
+    border: 2px dashed #9bc5a2;
+    border-radius: .5rem;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    background-color: #f6fbf7;
+    transition: border-color .15s ease-in-out, background-color .15s ease-in-out;
+}
+
+#file-drop-zone.is-dragover {
+    border-color: #2e7d32;
+    background-color: #e8f5e9;
+}
+
+.file-queue-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #d0e7d5;
+    border-radius: .375rem;
+    margin-bottom: 0.5rem;
+    background-color: #f6fbf7;
+}
+
+/* Dashboard Eutrophication list item styling */
+#stats-pond-list-container .list-group-item {
+    background-color: rgba(var(--color-green-rgb), 0.07) !important;
+    border: 1px solid #ffffff !important;
+    border-radius: 0.5rem !important;
+    margin-bottom: 0.5rem;
+    transition: background-color 0.15s ease-in-out;
+}
+
+#stats-pond-list-container .list-group-item:hover {
+    background-color: rgba(var(--color-green-rgb), 0.12) !important;
+}
+
+/* Styly pro "view-mode" */
+.form.view-mode .form-control,
+.form.view-mode .form-select {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    pointer-events: none;
+    /* Zabrání interakci */
+}
+
+/* U selectu musíme skrýt šipku */
+.form.view-mode .form-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none !important;
+}
+
+.ts-wrapper.multi .ts-control>div {
+    background: transparent;
+    border: 1px solid rgba(var(--color-green-light-rgb), 0.5);
+    margin: 1px 3px 3px 0;
+}
+
+/* TomSelect ve view-mode: skrýt rámečky, šipku, křížky a hlavně input s textem 'Vyberte...' */
+.view-mode .ts-control,
+.form.view-mode .ts-wrapper .ts-control {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+    background-image: none !important;
+}
+
+.view-mode .ts-control:after,
+.form.view-mode .ts-wrapper .ts-control:after {
+    display: none !important;
+}
+
+.view-mode .ts-control>input,
+.view-mode .ts-control input,
+.form.view-mode .ts-wrapper input,
+.form.view-mode .ts-control input {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    font-size: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    position: absolute !important;
+    pointer-events: none !important;
+}
+
+.view-mode .ts-control .item a.remove,
+.form.view-mode .ts-wrapper .ts-control .item .remove {
+    display: none !important;
+}
+
+/* U plovoucích labelů musíme zajistit, aby zůstaly "nahoře" */
+.form.view-mode .form-floating>.form-control:not(:placeholder-shown)~label,
+.form.view-mode .form-floating>.form-select~label {
+    opacity: .65;
+    transform: scale(.85) translateY(-.5rem) translateX(.15rem);
+}
+
+/* Skryjeme tlačítka pro přidání/odebrání kontaktů */
+.form.view-mode [data-multiplier-add],
+.form.view-mode .multiplier-control {
+    display: none !important;
+}
+
+.form-control:not(.form-select-sm) .ts-control,
+.form-select:not(.form-select-sm) .ts-control {
+    padding-top: 1.625rem;
+    padding-bottom: .625rem;
+}
+
+/* Zajištění bezpečného pravého paddingu u TomSelectu, aby obsah nezasahoval pod šipku */
+.ts-wrapper.form-select .ts-control,
+.ts-wrapper.single .ts-control {
+    padding-right: 2.25rem !important;
+}
+
+.ts-wrapper.form-select-sm .ts-control {
+    padding-right: 2rem !important;
+}
+
+/* U multiselectu odstranit šipku rozbalovacího menu na pozadí (stejně jako v nativním Bootstrap select[multiple]),
+   aby nepřekrývala štítky a jejich ovládací křížky pro odebrání (např. v Analýze dat u rybníků a veličin) */
+.ts-wrapper.multi.form-select {
+    background-image: none !important;
+}
+
+/* U multiselectu s vybranými položkami umožnit zmenšení inputu, aby nezpůsoboval zbytečné zalamování v úzkých sloupcích */
+.ts-wrapper.multi.has-items .ts-control > input {
+    min-width: 4rem;
+}
+
+/* Zajištění plovoucího štítku a zobrazení nabídky u TomSelectu ve form-floating */
+.form-floating > .ts-wrapper ~ label {
+    z-index: 5;
+    pointer-events: none;
+    opacity: .65;
+    transform: scale(.85) translateY(-.5rem) translateX(.15rem);
+}
+.ts-dropdown {
+    z-index: 1055 !important;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.disabled .ts-control {
+    opacity: inherit;
+}
+
+#monitoring-widget-content th,
+#monitoring-history-widget-pane th {
+    font-weight: normal;
+    font-size: 0.8rem;
+}
+
+.analytics-sidebar {
+    width: 260px;
+    min-width: 260px;
+    transition: margin-left 0.3s ease-in-out, visibility 0.3s ease-in-out;
+    z-index: 100;
+}
+
+.analytics-sidebar.collapsed {
+    margin-left: -260px;
+    visibility: hidden;
+}
+
+.analytics-sidebar .content {
+    height: calc(100% - 50px);
+}
+
+/* Plovoucí sidebar (aktivuje se přes JS na základě šířky widgetu) */
+.analytics-sidebar.sidebar-floating {
+    position: absolute;
+    height: 100%;
+    box-shadow: 5px 0 15px rgba(0, 0, 0, 0.1);
+}
+
+.maplibregl-ctrl-group:not(:empty) {
+    box-shadow: none;
+}
+
+#map {
+    border-radius: var(--bs-border-radius-lg) !important;
+}
+
+.map-marker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-align: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.map-marker i {
+    font-size: 16px;
+    /* Velikost ikony */
+    color: #fff;
+    text-shadow: none;
+}
+
+.map-marker .map-marker-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #333;
+    white-space: nowrap;
+}
+
+.map-marker:hover {
+    transform: scale(1.15);
+    z-index: 100 !important;
+}
+
+.maplibregl-popup {
+    z-index: 1100 !important;
+}
+
+.map-responsive-height {
+    min-height: 400px;
+}
+
+.maplibregl-ctrl-top-right .maplibregl-ctrl {
+    margin: 1rem 1rem 0 0;
+}
+
+@media (min-width: 992px) {
+    .map-responsive-height {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .analytics-sidebar {
+        position: absolute;
+        height: 100%;
+        box-shadow: 5px 0 15px rgba(0, 0, 0, 0.1);
+        margin-left: -260px;
+        visibility: hidden;
+    }
+}
+
+.text-green {
+    color: rgb(var(--color-green-rgb)) !important;
+}
+
+/* --- Eutrofizace (Chl-a) Timeline Widget --- */
+.chl-timeline-container {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 2rem);
+    transition: all 0.3s ease;
+    z-index: 1050 !important;
+}
+
+.backdrop-blur {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.chl-timeline-card {
+    width: 500px;
+    max-width: 100%;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+.btn-xs {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.45rem;
+    line-height: 1.2;
+    border-radius: 0.25rem;
+}
+
+.bg-green {
+    background-color: rgb(var(--color-green-rgb)) !important;
+}
+
+.chl-timeline-ticks {
+    height: 100%;
+    pointer-events: none;
+}
+
+.chl-tick {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #cbd5e1;
+    transition: all 0.2s ease;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.chl-tick.active {
+    background-color: rgb(var(--color-green-rgb));
+    transform: translate(-50%, -50%) scale(1.6);
+    box-shadow: 0 0 0 3px rgba(var(--color-green-rgb), 0.2);
+}
+
+.chl-tick:hover {
+    background-color: rgb(var(--color-green-light-rgb));
+    transform: translate(-50%, -50%) scale(1.4);
+}
+
+.chl-timeline-slider {
+    height: 6px;
+    cursor: pointer;
+    background-color: rgba(203, 213, 225, 0.4);
+}
+
+.chl-timeline-slider::-webkit-slider-thumb {
+    opacity: 0;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    -webkit-appearance: none;
+}
+
+.chl-timeline-slider::-moz-range-thumb {
+    opacity: 0;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    border: none;
+}
+
+.chl-timeline-months {
+    height: 16px;
+    position: relative;
+    font-size: 0.68rem;
+    color: #64748b;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 2px;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+    background-color: rgba(248, 250, 252, 0.8);
+}
+
+.chl-month-block {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-right: 1px solid #cbd5e1;
+    transition: background-color 0.15s ease;
+    box-sizing: border-box;
+}
+
+.chl-month-block:last-child {
+    border-right: none;
+}
+
+.chl-month-block:hover {
+    background-color: rgba(var(--color-green-light-rgb), 0.2);
+}
+
+.chl-month-block.active {
+    background-color: rgba(var(--color-green-light-rgb), 0.35);
+    font-weight: 700;
+}
+
+.chl-month-block .month-name {
+    color: #475569;
+    font-weight: 600;
+    user-select: none;
+    font-size: 0.65rem;
+}
+
+.chl-month-block.active .month-name {
+    color: rgb(var(--color-green-rgb));
+    font-weight: 700;
+}
+
+.chl-month-divider {
+    position: absolute;
+    top: -12px;
+    bottom: 0;
+    width: 1px;
+    border-left: 1px dashed rgba(148, 163, 184, 0.6);
+    pointer-events: none;
+    z-index: 1;
+}
+
+@media (max-width: 576px) {
+    .chl-timeline-card {
+        width: calc(100vw - 1.5rem);
+        padding: 0.5rem !important;
+    }
+
+    .chl-timeline-controls {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
+    }
+}
+
+.no-copy,
+.no-copy * {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+}
+
+.legend-color-box {
+    width: 15px;
+    height: 15px;
+    display: inline-block;
+    margin-right: 5px;
+    border: 1px solid #ccc;
+}
+
+/* AJAX Snippet Loading Skeleton */
+.snippet-loading {
+    position: relative;
+    opacity: 0.6;
+    pointer-events: none;
+    transition: opacity 0.15s ease-in-out;
+}
+
+.snippet-loading::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.2s infinite;
+    z-index: 10;
+}
+
+@keyframes skeleton-loading {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* Floating Rounded Rows Table (Eutrophication Widget Style) */
+.list-view-table {
+    border-collapse: separate !important;
+    border-spacing: 0 4px !important;
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.list-view-table thead th {
+    background-color: transparent !important;
+    border: none !important;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    color: #6c757d;
+}
+
+.list-view-table thead tr {
+    background-color: transparent !important;
+}
+
+.list-view-table tbody tr {
+    background-color: rgba(var(--color-green-rgb), 0.07);
+    transition: background-color 0.15s ease-in-out;
+}
+
+.list-view-table tbody tr td {
+    background-color: transparent !important;
+    border-top: 1px solid #ffffff !important;
+    border-bottom: 1px solid #ffffff !important;
+    border-left: none !important;
+    border-right: none !important;
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
+}
+
+.list-view-table tbody tr td:first-child {
+    border-left: 1px solid #ffffff !important;
+    border-top-left-radius: 0.5rem !important;
+    border-bottom-left-radius: 0.5rem !important;
+}
+
+.list-view-table tbody tr td:last-child {
+    border-right: 1px solid #ffffff !important;
+    border-top-right-radius: 0.5rem !important;
+    border-bottom-right-radius: 0.5rem !important;
+}
+
+.list-view-table tbody tr:hover {
+    background-color: rgba(var(--color-green-rgb), 0.14) !important;
+}
+
+/* Zvětšená výška pro grafy a mapu při roztažení widgetů v detailu rybníka */
+#pond-widgets-col.col-12 .analytics-control-container {
+    min-height: 550px !important;
+}
+#pond-widgets-col.col-12 #detail-map-container {
+    height: 550px !important;
+}
+#pond-widgets-col.col-12 [id^="chart-container-"] {
+    min-height: 440px !important;
+}

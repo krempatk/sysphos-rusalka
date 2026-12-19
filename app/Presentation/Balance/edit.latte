@@ -1,0 +1,97 @@
+{block content}
+<div class="container-fluid">
+	<div class="d-flex align-items-center mb-3">
+		<a n:href="Balance:default year => $year" class="btn btn-sm btn-light-green me-2" title="Zpět na přehled">
+			<i class="fa-solid fa-arrow-left"></i>
+		</a>
+		<h1 class="h2 mb-0" n:block="title">Editace bilance rybníka: {$pond->name}</h1>
+	</div>
+
+	<div class="card border border-light-subtle shadow-sm rounded-3">
+		<div class="card-body p-4">
+			{form balanceForm}
+				{* Globální chyby formuláře *}
+				<ul class="alert alert-danger" n:if="$form->hasErrors()">
+					<li n:foreach="$form->getOwnErrors() as $error">{$error}</li>
+				</ul>
+
+				{* Výběr roku nahoře *}
+				<div class="row mb-4 align-items-center bg-light-green p-3 rounded-3 border border-white sticky-top" style="top: 10px; z-index: 1020;">
+					<div class="col-auto">
+						{label year, class => 'col-form-label fw-bold' /}
+					</div>
+					<div class="col-auto">
+						{input year, class => 'form-select form-select-sm'}
+					</div>
+					<div class="col text-muted">
+						<small>Změna roku automaticky načte data.</small>
+					</div>
+				</div>
+
+				{foreach $structure as $moduleId => $moduleData}
+					<div class="card mb-4 border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+						<div class="card-header bg-light-green border-bottom border-light py-3">
+							<h3 class="h6 mb-0 fw-bold text-dark">{$moduleData['info']->name}</h3>
+						</div>
+						<div class="card-body">
+							{foreach $moduleData['groups'] as $groupId => $groupData}
+								<div class="mb-4">
+									<h4 class="h6 text-primary border-bottom pb-2 mb-3">{$groupData['info']->name}</h4>
+
+									{var $groupContainer = $form['module_' . $moduleId]['group_' . $groupId]}
+
+									<div class="table-responsive">
+										<table class="table table-sm table-hover align-middle table-bordered">
+											<thead class="table-light">
+												<tr>
+													{foreach $groupData['items'] as $item}
+														<th style="min-width: 150px;">
+															{$item->name}
+															{if $item->ext}
+																<span class="badge bg-info text-dark" title="Automaticky vypočítáno">auto</span>
+															{/if}
+														</th>
+													{/foreach}
+													<th style="width: 50px;" class="text-center">Akce</th>
+												</tr>
+											</thead>
+											<tbody>
+												{foreach $groupContainer->getContainers() as $rowContainer}
+													<tr>
+														{foreach $groupData['items'] as $item}
+															<td>
+																{var $inputName = 'item_' . $item->id}
+																{var $input = $rowContainer[$inputName]}
+																{input $input, class => 'form-control form-control-sm'}
+																<div n:ifcontent class="text-danger small mt-1">{inputError $input}</div>
+															</td>
+														{/foreach}
+														<td class="text-center">
+															{input $rowContainer['remove'], class => 'btn btn-outline-danger btn-sm'}
+														</td>
+													</tr>
+												{/foreach}
+											</tbody>
+											<tfoot>
+												<tr>
+													<td colspan="{count($groupData['items']) + 1}">
+														{input $groupContainer['add'], class => 'btn btn-outline-success btn-sm'}
+													</td>
+												</tr>
+											</tfoot>
+										</table>
+									</div>
+								</div>
+							{/foreach}
+						</div>
+					</div>
+				{/foreach}
+
+				<div class="d-grid gap-2 d-md-flex justify-content-md-end sticky-bottom bg-white py-3 border-top" style="z-index: 1000;">
+					{input save, class => 'btn btn-green btn-lg px-5'}
+				</div>
+			{/form}
+		</div>
+	</div>
+</div>
+{/block}

@@ -1,0 +1,1164 @@
+{block content}
+<div class="d-flex justify-content-between align-items-center mb-4">
+	<h1 n:block="title" class="h2 mb-0">Nástěnka</h1>
+	<div class="dropdown">
+		<button class="btn btn-sm btn-light-green dropdown-toggle" type="button" id="dashboardSettings" data-bs-toggle="dropdown" aria-expanded="false" title="Zobrazit/skrýt widgety">
+			<i class="fa-solid fa-sliders me-1"></i> Widgety
+		</button>
+		<ul class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="dashboardSettings" style="min-width: 260px;">
+			<li><h6 class="dropdown-header px-2 py-1 fs-8 text-uppercase fw-bold text-muted">Zobrazit widgety</h6></li>
+			<li class="py-1 px-2">
+				<div class="form-check">
+					<input class="form-check-input widget-toggle" type="checkbox" value="" id="toggle-map-widget" data-widget-id="map-widget">
+					<label class="form-check-label user-select-none fs-8" for="toggle-map-widget">Mapa</label>
+				</div>
+			</li>
+			<li class="py-1 px-2">
+				<div class="form-check">
+					<input class="form-check-input widget-toggle" type="checkbox" value="" id="toggle-stats-widget" data-widget-id="stats-widget">
+					<label class="form-check-label user-select-none fs-8" for="toggle-stats-widget">Eutrofizace vody [ChlA]</label>
+				</div>
+			</li>
+			<li class="py-1 px-2">
+				<div class="form-check">
+					<input class="form-check-input widget-toggle" type="checkbox" value="" id="toggle-monitoring-widget" data-widget-id="monitoring-widget">
+					<label class="form-check-label user-select-none fs-8" for="toggle-monitoring-widget">Poslední měření</label>
+				</div>
+			</li>
+			<li class="py-1 px-2">
+				<div class="form-check">
+					<input class="form-check-input widget-toggle" type="checkbox" value="" id="toggle-analytics-widget" data-widget-id="analytics-widget">
+					<label class="form-check-label user-select-none fs-8" for="toggle-analytics-widget">Analýza dat</label>
+				</div>
+			</li>
+			<li class="py-1 px-2">
+				<div class="form-check">
+					<input class="form-check-input widget-toggle" type="checkbox" value="" id="toggle-vegetation-widget" data-widget-id="vegetation-widget">
+					<label class="form-check-label user-select-none fs-8" for="toggle-vegetation-widget">Přehled vegetačních období [ChlA]</label>
+				</div>
+			</li>
+			<li><hr class="dropdown-divider my-1"></li>
+			<li class="px-2 py-1"><a n:href="resetLayout!" class="fs-8 text-muted text-decoration-none d-block"><i class="fa-solid fa-rotate-left me-1"></i> Obnovit výchozí</a></li>
+		</ul>
+	</div>
+</div>
+
+<div id="dashboard-widgets" class="row">
+	{* Tento kontejner bude naplněn dynamicky pomocí JavaScriptu *}
+</div>
+
+{* --- Šablony pro jednotlivé widgety --- *}
+<template id="template-map-widget">
+	<div class="card-body p-0">
+        <div id="map" style="height: 100%; min-height: 400px;">
+			<div class="position-absolute m-3 z-3 d-flex flex-column align-items-start">
+				<!-- Ovládací prvky mapy -->
+				<!-- Ovládací prvky mapy --> 
+				<div class="d-flex flex-column gap-1">
+					<!-- Tlačítko pro ovládání vrstev -->
+					<div class="dropdown dropend">
+						<button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="layersDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt vrstvy">
+							<span class="icon-wrapper"><i class="fa-solid fa-layer-group"></i></span>
+							<span class="spinner-wrapper d-none"><span class="spinner-border spinner-border-sm text-primary" role="status" title="Načítání vrstev..."></span></span>
+						</button>
+						<div class="dropdown-menu p-2" aria-labelledby="layersDropdown" id="layers-menu">
+							<div class="form-check">
+								<input class="form-check-input layer-toggle-check" type="checkbox" value="dynamic-ponds" id="layer-check-dynamic-ponds">
+								<label class="form-check-label user-select-none fs-7" for="layer-check-dynamic-ponds">Vodní plochy</label>
+							</div>
+							<div class="form-check">
+								<input class="form-check-input layer-toggle-check" type="checkbox" value="measurement-points" id="layer-check-measurement-points" checked>
+								<label class="form-check-label user-select-none fs-7" for="layer-check-measurement-points">Monitorovací profily</label>
+							</div>
+							<div class="form-check">
+								<input class="form-check-input layer-toggle-check" type="checkbox" value="watercourses" id="layer-check-watercourses">
+								<label class="form-check-label user-select-none fs-7" for="layer-check-watercourses">Vodní toky</label>
+							</div>
+							<hr class="my-1">
+							<div class="form-check">
+								<input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_cadastral" id="layer-check-cadastral">
+								<label class="form-check-label user-select-none fs-7" for="layer-check-cadastral">Katastrální mapa</label>
+							</div>
+							<div class="form-check">
+								<input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_orthophoto" id="layer-check-orthophoto">
+								<label class="form-check-label user-select-none fs-7" for="layer-check-orthophoto">Letecká mapa</label>
+							</div>
+							<!-- Tlačítko pro ovládání eutrofizace (skryto, řízeno přes spodní timeline) -->
+							<div class="btn-group dropend d-none">
+								<button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="eutrophicationDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Eutrofizace vody (Chl-a)">
+									<span class="icon-wrapper"><i class="fa-solid fa-water" style="color: var(--app-teal)"></i></span>
+									<span class="spinner-wrapper d-none"><span id="wq-points-spinner" class="spinner-border spinner-border-sm text-primary" role="status"></span></span>
+								</button>
+								<div class="dropdown-menu p-2" aria-labelledby="eutrophicationDropdown">
+									<div class="d-flex flex-column" style="min-width: 250px;">
+										<div class="d-flex align-items-center justify-content-between mb-1">
+											<span class="fs-8 fw-semibold">Eutrofizace vody (Chl-a)</span>
+											<div class="btn-group btn-group-sm">
+												<button type="button" id="prev-date-btn" class="btn btn-sm btn-outline-secondary py-0 px-2 fs-8" title="Předchozí měření (starší)" disabled>
+													<i class="fa-solid fa-chevron-left"></i>
+												</button>
+												<button type="button" id="next-date-btn" class="btn btn-sm btn-outline-secondary py-0 px-2 fs-8" title="Následující měření (novější)" disabled>
+													<i class="fa-solid fa-chevron-right"></i>
+												</button>
+											</div>
+										</div>
+										<select id="pond-select" class="form-select form-select-sm mb-1">
+											<option value="">Vyberte rybník</option>
+											<option n:foreach="$pondsForSelect as $pond" value="{$pond['osm_id']}">{$pond['name']}</option>
+										</select>
+										<div id="date-selector-wrapper" class="d-flex gap-2 mb-1 d-none">
+											<select id="date-year-select" class="form-select form-select-sm" style="width: 80px;"><option value="">Rok</option></select>
+											<select id="date-month-select" class="form-select form-select-sm" style="width: 85px;" disabled><option value="">Měsíc</option></select>
+											<select id="date-day-select" class="form-select form-select-sm" style="width: 70px;" disabled><option value="">Den</option></select>
+										</div>
+										<div id="visualization-type-wrapper" class="d-none">
+											<div class="btn-group btn-group-sm w-100" role="group" aria-label="Typ vizualizace">
+												<input type="radio" class="btn-check" name="viz-type" id="viz-type-points" value="points" autocomplete="off" checked>
+												<label class="btn btn-outline-secondary" for="viz-type-points" title="Zobrazit body měření">Body</label>
+												<input type="radio" class="btn-check" name="viz-type" id="viz-type-interpolation" value="interpolation" autocomplete="off">
+												<label class="btn btn-outline-secondary" for="viz-type-interpolation" title="Zobrazit přesnou interpolaci">Interpolace</label>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="position-absolute bottom-0 start-0 m-3 z-3 align-items-start">
+				<!-- Ovládací prvky widgetu -->
+				<div class="btn-group mb-1">
+					<button class="btn btn-sm btn-light border border-1 widget-size-toggle" title="Změnit velikost">
+						<i class="fa-solid fa-fw"></i>
+					</button>
+					<i class="btn btn-light p-2 border border-1 fa-solid fa-grip-vertical drag-handle" title="Přesunout" style="cursor: grab;"></i>
+				</div>
+			</div>
+			{include '../Components/mapLegend.latte'}
+			{include '../Components/mapTimeline.latte'}
+		</div>
+	</div>
+</template>
+
+<template id="template-stats-widget">
+	<div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom border-light">
+		<div class="d-flex align-items-center">
+			<span class="fw-bold text-dark fs-6"><i class="fa-solid fa-water text-green me-2"></i>Medián eutrofizace vody [Chl-a]</span>
+			<i class="fa-solid fa-circle-info text-muted ms-2 fs-7" role="button" tabindex="0" title="Hodnota je stanovena jako medián hodnot (bodů) získaných pro vodní nádrž v konkrétním termínu. Hodnota vyjadřuje střední hodnotu koncentrace chlorofylu-a pro daný parametr pro plochu nádrže."></i>
+		</div>
+		<div class="d-flex align-items-center gap-1">
+			<button class="btn btn-sm btn-light-green py-1 px-2 fs-8" id="toggle-filter-btn" title="Filtrovat rybníky"><i class="fa-solid fa-magnifying-glass"></i></button>
+			<button class="btn btn-sm btn-light-green py-1 px-2 fs-8 widget-size-toggle" title="Změnit velikost"><i class="fa-solid fa-fw"></i></button>
+			<i class="btn btn-sm btn-light-green py-1 px-2 fs-8 fa-solid fa-grip-vertical drag-handle" style="cursor: grab;" title="Přesunout"></i>
+		</div>
+	</div>
+	<div class="card-body d-flex flex-column p-3 px-4">
+		<div id="stats-filter-wrapper" class="mb-3 d-none">
+			<input type="search" id="stats-pond-filter" class="form-control form-control-sm" placeholder="Filtrovat rybníky...">
+		</div>
+		<div id="stats-pond-list-container" class="list-group list-group-flush flex-grow-1" style="overflow-y: auto; max-height: 380px;">
+			<div id="stats-skeleton">
+				{for $i = 0; $i < 6; $i++}
+					<div class="list-group-item bg-light-green p-2 px-3 rounded-3 border border-white mb-1 d-flex justify-content-between align-items-center">
+						<div class="skeleton rounded" style="width: 45%; height: 16px;"></div>
+						<div class="d-flex gap-2 align-items-center">
+							<div class="skeleton rounded" style="width: 65px; height: 14px;"></div>
+							<div class="skeleton rounded" style="width: 60px; height: 22px;"></div>
+						</div>
+					</div>
+				{/for}
+			</div>
+			{if empty($pondsForSelect)}
+				<div class="list-group-item text-muted text-center p-4">Nebyly nalezeny žádné rybníky.</div>
+			{else}
+				<a n:foreach="$pondsForSelect as $pond" n:href="Pond:show $pond['id']" class="list-group-item list-group-item-action bg-light-green p-2 px-3 rounded-3 border border-white mb-1 text-decoration-none py-2 fs-7 d-flex justify-content-between align-items-center d-none" data-pond-id="{$pond['osm_id']}">
+					<div class="d-flex align-items-center gap-2 text-truncate">
+						<span class="fw-bold fs-7 text-dark text-truncate">{$pond['name']}</span>
+					</div>
+					<div class="pond-stats-data d-flex align-items-center gap-2 flex-shrink-0">
+						<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>						
+						<span class="badge bg-white text-muted border fs-9 fw-normal percent d-none" title="Pokrytí vodní plochy snímkem"></span>
+						<span class="date fs-8 text-muted fw-semibold"></span>
+						<div class="d-flex align-items-center gap-1">
+							<span class="badge rounded-2 fs-8 fw-bold px-2 py-1 value" style="min-width: 55px; text-align: center;"></span>
+							<span class="fs-9 text-muted">µg/l</span>
+						</div>
+					</div>
+				</a>
+			{/if}
+		</div>
+	</div>
+</template>
+
+<template id="template-vegetation-widget">
+	<div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom border-light">
+		<div class="d-flex align-items-center">
+			<span class="fw-bold text-dark fs-6"><i class="fa-solid fa-calendar-days text-green me-2"></i>Přehled vegetačních období [Chl-a]</span>
+			<i class="fa-solid fa-circle-info text-muted ms-2 fs-7" role="button" tabindex="0" title="Přehled stavu eutrofizace vody v jednotlivých obdobích. Uvedená hodnota představuje medián koncentrace chlorofylu-a (Chl-a v µg/l) ze všech satelitních měření pro danou nádrž v uvedeném období."></i>
+		</div>
+		<div class="d-flex align-items-center gap-1">
+			<button class="btn btn-sm btn-light-green py-1 px-2 fs-8" id="vegetation-filter-btn" title="Filtrovat roky a rybníky"><i class="fa-solid fa-magnifying-glass"></i></button>
+			<button class="btn btn-sm btn-light-green py-1 px-2 fs-8 widget-size-toggle" title="Změnit velikost"><i class="fa-solid fa-fw"></i></button>
+			<i class="btn btn-sm btn-light-green py-1 px-2 fs-8 fa-solid fa-grip-vertical drag-handle" style="cursor: grab;" title="Přesunout"></i>
+		</div>
+	</div>
+	<div class="card-body d-flex flex-column p-3 px-4 pb-4">
+		<div id="vegetation-filter-wrapper" class="mb-3 d-none">
+			<div class="d-flex gap-2 align-items-center mb-2">
+				<div class="flex-grow-1">
+					<select id="vegetation-year-select" class="form-select form-select-sm" multiple placeholder="Roky...">
+						<!-- Bude naplněno JS -->
+					</select>
+				</div>
+				<button id="vegetation-pond-apply-filter" class="btn btn-sm btn-green text-nowrap" style="height: 36px; padding-top: 0.25rem; padding-bottom: 0.25rem;">
+					Načíst
+				</button>
+			</div>
+			<div class="d-flex gap-2 align-items-center">
+				<div class="flex-grow-1">
+					<select id="vegetation-pond-select" class="form-select form-select-sm" multiple placeholder="Vyberte rybníky...">
+						<option n:foreach="$pondsForSelect as $p" value="{$p['id']}">{$p['name']}</option>
+					</select>
+				</div>
+			</div>
+		</div>
+		<div class="table-responsive" style="overflow-y: auto; max-height: 350px;">
+			<table class="table align-middle mb-0 fs-8 list-view-table">
+				<thead class="border-bottom border-light">
+					<tr id="vegetation-table-header">
+						<th class="ps-3 py-3 fs-8 text-uppercase fw-bold text-muted">Rybník</th>
+						<!-- Hlavička bude generována dynamicky JS -->
+					</tr>
+				</thead>
+				<tbody id="vegetation-widget-content">
+					<!-- Bude naplněno dynamicky pomocí JS -->
+				</tbody>
+			</table>
+		</div>
+		<div class="mt-2 pt-2 border-top border-light text-muted fs-9">
+			<i class="fa-solid fa-circle-info me-1 text-green"></i><strong>Vysvětlivky buňky:</strong> Kategorie (A–F+), medián koncentrace Chl-a ze všech měření v daném období (v µg/l). Dole: počet dní s měřením v období (ze kterých je medián stanoven) | průměrné pokrytí plochy
+		</div>
+	</div>
+</template>
+
+<template id="template-monitoring-widget">
+	<div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom border-light">
+		<span class="fw-bold text-dark fs-6"><i class="fa-solid fa-flask text-green me-2"></i>Poslední měření</span>
+		<div class="d-flex align-items-center gap-1">
+			<a n:href="Measurement:default" class="btn btn-sm btn-light-green py-1 px-2 fs-8" title="Přejít na detailní monitoring"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+			<button class="btn btn-sm btn-light-green py-1 px-2 fs-8 widget-size-toggle" title="Změnit velikost"><i class="fa-solid fa-fw"></i></button>
+			<i class="btn btn-sm btn-light-green py-1 px-2 fs-8 fa-solid fa-grip-vertical drag-handle" style="cursor: grab;" title="Přesunout"></i>
+		</div>
+	</div>
+	<div class="card-body p-3 px-4">
+		<div id="monitoring-widget-content" style="overflow-y: auto; max-height: 400px;">
+			<div id="monitoring-skeleton" class="d-flex flex-column gap-2">
+				{for $i = 0; $i < 3; $i++}
+					<div class="bg-light-green p-3 rounded-3 border border-white">
+						<div class="skeleton rounded mb-2" style="width: 140px; height: 16px;"></div>
+						<div class="skeleton rounded" style="width: 100%; height: 36px;"></div>
+					</div>
+				{/for}
+			</div>
+		</div>
+	</div>
+</template>
+
+<template id="template-analytics-widget">
+	<div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom border-light">
+		<span class="fw-bold text-dark fs-6"><i class="fa-solid fa-chart-line text-green me-2"></i>Analýza dat</span>
+		<div class="d-flex align-items-center gap-1">
+			<button class="btn btn-sm btn-light-green py-1 px-2 fs-8 widget-size-toggle" title="Změnit velikost"><i class="fa-solid fa-fw"></i></button>
+			<i class="btn btn-sm btn-light-green py-1 px-2 fs-8 fa-solid fa-grip-vertical drag-handle" style="cursor: grab;" title="Přesunout"></i>
+		</div>
+	</div>
+	<div class="card-body d-flex flex-column p-3 px-4" style="min-height: 300px;">
+		<div class="analytics-widget-target">
+			{* Zde se vloží obsah z analytics-control-storage pomocí JS *}
+		</div>
+	</div>
+</template>
+
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Používáme bundle verzi, která v sobě obsahuje i knihovnu date-fns, aby se předešlo chybě "adapter is not provided" -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<script>
+	// Pass server-side data to JavaScript. This is the most reliable method.
+	const dashboardLayout = {$dashboardLayoutJs|noescape};
+	const saveLayoutUrl = {link saveLayout!};	
+	const statsBatchProxyUrl = {$statsBatchProxyUrl|noescape};	
+	const vegetationStatsProxyUrl = {$vegetationStatsProxyUrl|noescape};	
+	const vegetationAvailableYearsProxyUrl = {$vegetationAvailableYearsProxyUrl|noescape};	
+	const wqDataProxyUrl = {$wqDataProxyUrl|noescape};
+	const datesListProxyUrl = {$datesListProxyUrl|noescape};
+	const apiGeoJsonProxyUrl = {$apiGeoJsonProxyUrl|noescape};
+	const pondsGeoJson = {$pondsGeoJson|noescape};
+	const wmsLayers = {$wmsLayers};
+	const initialMeasurementPointsGeoJson = {$measurementPointsGeoJson|noescape};
+	const latestMeasurementsUrl = {link getLatestMeasurements!};
+	const pondsOsmToIdMap = {$pondsOsmToIdMapJs|noescape};
+</script>
+
+{* Skrytý kontejner pro AnalyticsControl, který slouží jako úložiště komponenty.
+   Zde se budou generovat jednotlivé instance AnalyticsControl pro každý frame. *}
+<div id="analytics-control-storage" class="d-none">
+	{snippet analyticsSnippet}
+		<div n:foreach="$analyticsFrames as $frame" class="analytics-container-{$frame} position-relative mb-4 border-bottom pb-3 last-child-no-border">
+			<div class="d-flex justify-content-end mb-2" n:if="count($analyticsFrames) > 1">
+				<a n:href="removeAnalyticsFrame! frame => $frame" class="btn btn-sm btn-light-green ajax" title="Odstranit srovnání">
+					<i class="fa-solid fa-trash-can"></i>
+				</a>
+			</div>
+			{control "analytics-$frame"}
+		</div>
+		<div class="text-center mt-2">
+			<a n:href="addAnalyticsFrame!" class="btn btn-sm btn-light-green ajax">
+				<i class="fa-solid fa-plus-circle me-1"></i> Přidat další graf pro srovnání
+			</a>
+		</div>
+	{/snippet}
+</div>
+
+<script n:syntax="off">
+	// The main logic is in a separate block with n:syntax="off"
+	// to prevent Latte from parsing JavaScript syntax like {z}.
+	document.addEventListener('DOMContentLoaded', function () {
+		const widgetsContainer = document.getElementById('dashboard-widgets');
+		let map = null; // Reference pro kompatibilitu se zbytkem skriptu
+
+		// --- Map Logic ---
+		const initMap = () => {
+			if (window.mapManager) return;
+
+			if (document.getElementById('map')) {
+				window.mapManager = new MapManager('map', {
+					context: 'dashboard',
+					wmsLayers: wmsLayers,
+					apiGeoJsonProxyUrl: apiGeoJsonProxyUrl,
+					wqDataProxyUrl: wqDataProxyUrl,
+					datesListProxyUrl: datesListProxyUrl,
+					pondsGeoJson: pondsGeoJson,
+					initialMeasurementPointsGeoJson: initialMeasurementPointsGeoJson,
+					pondsOsmToIdMap: pondsOsmToIdMap
+				});
+				map = window.mapManager.map;
+			}
+		};
+
+		// --- AJAX Oprava ---
+		// Nette po AJAXovém překreslení storage nespustí znovu přesun widgetů.
+		$.nette.ext('dashboard-analytics-sync', {
+			before: function (xhr, settings) {
+				// Uložíme stav všech grafů před AJAX požadavkem (např. přidání/odebrání grafu)
+				if (window.saveAllAnalyticsState) {
+					window.saveAllAnalyticsState();
+				}
+			},
+			success: function (payload) {
+				if (payload.snippets && (payload.snippets['snippet--analyticsSnippet'] || payload.snippets['snippet-analytics-analyticsSnippet'])) {
+					initAnalyticsWidget();
+				}
+			}
+		});
+
+		const initStatsWidget = () => {
+			const filterInput = document.getElementById('stats-pond-filter');
+			const listContainer = document.getElementById('stats-pond-list-container');
+			const toggleFilterBtn = document.getElementById('toggle-filter-btn');
+			const filterWrapper = document.getElementById('stats-filter-wrapper');
+
+			if (!filterInput || !listContainer || !toggleFilterBtn || !filterWrapper) return;
+
+			toggleFilterBtn.addEventListener('click', () => {
+				filterWrapper.classList.toggle('d-none');
+				if (!filterWrapper.classList.contains('d-none')) {
+					filterInput.focus();
+				}
+			});
+
+			filterInput.addEventListener('input', () => {
+				const filterValue = filterInput.value.toLowerCase().trim();
+				const pondItems = listContainer.querySelectorAll('.list-group-item[data-pond-id]');
+
+				pondItems.forEach(item => {
+					const itemName = item.textContent.toLowerCase();
+					// Zjistíme, zda byla položka původně zobrazena (tj. má data z API)
+					// Tuto informaci si uložíme, abychom ji mohli respektovat.
+					const wasVisible = item.dataset.visibleByApi === 'true';
+
+					// Položka se zobrazí, POKUD (byla viditelná díky API) A ZÁROVEŇ (odpovídá filtru)
+					if (wasVisible && itemName.includes(filterValue)) {
+						item.classList.remove('d-none');
+					} else {
+						item.classList.add('d-none');
+					}
+				});
+			});
+
+			// Listener pro proklik na detail rybníka
+			listContainer.addEventListener('click', (e) => {
+				const link = e.target.closest('a.list-group-item');
+				if (link && link.href) {
+					window.location.href = link.href;
+				}
+			});
+
+			loadLatestStats();
+		};
+
+		const initMonitoringWidget = () => {
+			const contentDiv = document.getElementById('monitoring-widget-content');
+			if (!contentDiv) return;
+
+			fetch(latestMeasurementsUrl)
+				.then(response => {
+					if (!response.ok) throw new Error(`Network response was not ok, status: ${response.status}`);
+					return response.json();
+				})
+				.then(payload => {
+					const { headers, unitsMap, data } = payload;
+					if (!data || data.length === 0) {
+						contentDiv.innerHTML = `<div class="text-center p-4 text-muted">Nebyly nalezeny žádné záznamy měření.</div>`;
+						return;
+					}
+
+					const container = document.createElement('div');
+					container.className = 'd-flex flex-column gap-2';
+
+					const mapToUse = unitsMap || headers || {};
+
+					data.forEach(rowData => {
+						const card = document.createElement('div');
+						card.className = 'bg-light-green p-2 px-3 rounded-3 border border-white';
+
+						const pondUrl = rowData['pond_edit_url'] || '#';
+						const pointName = rowData['point_name'] || '-';
+						const pointSource = rowData['point_source'];
+						const pondName = rowData['pond_name'] || '';
+						let measurementTime = rowData['measurement_time'];
+						if (measurementTime) {
+							let dateStr = new Date(measurementTime).toLocaleString('cs-CZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+							measurementTime = dateStr.replace(/\. /g, '.').replace(',', '');
+						} else {
+							measurementTime = '-';
+						}
+
+						// Header záznamu
+						let headerHtml = `
+							<div class="fw-bold fs-7 mb-2 border-bottom border-white pb-1 d-flex justify-content-between align-items-center">
+								<div class="d-flex align-items-center gap-2 text-truncate">
+									${pondUrl !== '#' ? `<a href="${pondUrl}" class="text-dark fw-bold text-decoration-none hover-primary text-truncate">${pondName}</a>` : `<span class="text-dark fw-bold text-truncate">${pondName}</span>`}
+									<span class="badge bg-white text-dark border fs-9 fw-semibold flex-shrink-0" title="Monitorovací profil">${pointName}</span>
+									${pointSource ? `<span class="badge bg-white text-muted border fs-9 fw-normal flex-shrink-0">${pointSource}</span>` : ''}
+								</div>
+								<div class="text-muted fs-8 fw-semibold flex-shrink-0 ms-2">
+									<i class="fa-regular fa-clock me-1"></i>${measurementTime}
+								</div>
+							</div>
+						`;
+
+						// Mřížka naměřených veličin ve 2 sloupcích
+						const values = [];
+						for (const key in rowData) {
+							const val = rowData[key];
+							if (val && typeof val === 'object' && 'value' in val && 'bgColor' in val && 'textColor' in val) {
+								const unitLabel = mapToUse[key] || key;
+								values.push({
+									label: unitLabel,
+									value: parseFloat(val.value).toFixed(2).replace('.', ','),
+									bgColor: val.bgColor,
+									textColor: val.textColor
+								});
+							}
+						}
+
+						let valuesGridHtml = '';
+						if (values.length > 0) {
+							valuesGridHtml = '<div class="row g-2">';
+							values.forEach(v => {
+								valuesGridHtml += `
+									<div class="col-md-6 col-12">
+										<div class="bg-white py-1 px-2 rounded-2 border border-light h-100 d-flex justify-content-between align-items-center gap-2">
+											<span class="text-secondary fs-8 fw-medium text-truncate" title="${v.label}">
+												${v.label}
+											</span>
+											<span class="badge rounded-2 fs-8 fw-bold px-2 py-1 flex-shrink-0 text-nowrap" style="background-color: ${v.bgColor}; color: ${v.textColor}; min-width: 50px; text-align: center;">
+												${v.value}
+											</span>
+										</div>
+									</div>
+								`;
+							});
+							valuesGridHtml += '</div>';
+						}
+
+						card.innerHTML = headerHtml + valuesGridHtml;
+						container.appendChild(card);
+					});
+
+					contentDiv.innerHTML = '';
+					contentDiv.appendChild(container);
+				})
+				.catch(error => {
+					console.error('Chyba při načítání dat pro monitoring widget:', error);
+					contentDiv.innerHTML = `<div class="alert alert-danger m-3">Nepodařilo se načíst data monitoringu.</div>`;
+				});
+		};
+
+		const loadLatestStats = () => {
+			const listContainer = document.getElementById('stats-pond-list-container');
+			if (!listContainer) return; // Pojistka, pokud by kontejner neexistoval
+
+			const pondItems = document.querySelectorAll('#stats-pond-list-container .list-group-item');
+			const pondIds = Array.from(pondItems).map(item => item.dataset.pondId).filter(id => id);
+			if (pondIds.length === 0) return;
+
+			const dateEnd = new Date();
+			const dateStart = new Date();
+			dateStart.setDate(dateEnd.getDate() - 60);
+
+			const formatDate = (date) => date.toISOString().split('T')[0];
+
+			const params = new URLSearchParams({
+				id_list: pondIds.join(','),
+				date_start: formatDate(dateStart),
+				date_end: formatDate(dateEnd),
+				feature: 'ChlA'
+			});
+
+			// Sestavíme finální URL. Je důležité nepřepsat existující parametry v `statsBatchProxyUrl` (jako `do=getStatsBatch`).
+			// Proto k existující URL připojíme nové parametry pomocí '&'.
+			const url = `${statsBatchProxyUrl}&${params.toString()}`;
+
+			fetch(url)
+				.then(response => {
+					if (!response.ok) {
+						// Pokud odpověď není v pořádku (např. chyba 400, 500), vyvoláme chybu
+						throw new Error(`Network response was not ok, status: ${response.status}`);
+					}
+					return response.json();
+				})
+				.then(data => {
+					// API vrací pole objektů. Pro snadnější přístup si ho převedeme na mapu (objekt),
+					// kde klíčem bude 'osm_id' a hodnotou pole statistik.
+					const statsMap = data.reduce((acc, pondData) => {
+						acc[pondData.osm_id] = pondData.stats;
+						return acc;
+					}, {});
+
+					const skeleton = document.getElementById('stats-skeleton');
+					if (skeleton) skeleton.remove();
+
+					// Skryjeme všechny spinnery, i u rybníků, které se nezobrazí
+					pondItems.forEach(item => {
+						const statsContainer = item.querySelector('.pond-stats-data');
+						if (statsContainer) {
+							statsContainer.querySelector('.spinner-border').classList.add('d-none');
+						}
+					});
+
+					// Projdeme pouze rybníky, které vrátilo API
+					for (const pondId in statsMap) {
+						const pondStats = statsMap[pondId];
+						const item = listContainer.querySelector(`.list-group-item[data-pond-id="${pondId}"]`);
+
+						if (!item) continue; // Pokud prvek v seznamu neexistuje, přeskočíme
+
+						const statsContainer = item.querySelector('.pond-stats-data');
+
+						if (pondStats && pondStats.length > 0) {
+							item.dataset.visibleByApi = 'true'; // Označíme, že tato položka má data
+							item.classList.remove('d-none'); // Zobrazíme položku seznamu
+
+							const latestStat = pondStats.sort((a, b) => new Date(b.date) - new Date(a.date))[0];						
+							const badgeElement = statsContainer.querySelector('.badge.value');
+							const percentElement = statsContainer.querySelector('.percent');
+
+							badgeElement.textContent = `${parseFloat(latestStat.median).toFixed(2).replace('.', ',')}`;
+							statsContainer.querySelector('.date').textContent = `${new Date(latestStat.date).toLocaleDateString('cs-CZ')}`;
+							badgeElement.style.backgroundColor = latestStat.color;
+							badgeElement.style.color = latestStat.textColor;
+
+							if (percentElement) {
+								if (latestStat.count_percent !== undefined && latestStat.count_percent !== null) {
+									percentElement.textContent = `${parseFloat(latestStat.count_percent).toFixed(0)} % pokrytí`;
+									percentElement.classList.remove('d-none');
+								} else {
+									percentElement.textContent = '';
+									percentElement.classList.add('d-none');
+								}
+							}
+						}
+					}
+				})
+				.catch(error => {
+					console.error('Chyba při načítání posledních statistik:', error);
+					const skeleton = document.getElementById('stats-skeleton');
+					if (skeleton) skeleton.remove();
+				});
+		};
+
+		const initAnalyticsWidget = () => {
+			const widgetWrapper = document.querySelector('.widget-wrapper[data-widget-id="analytics-widget"]');
+			if (!widgetWrapper) return;
+
+			const target = widgetWrapper.querySelector('.analytics-widget-target');
+			// The snippet should already be in the target by renderDashboard
+			// We just need to ensure it's re-initialized.
+			if (target) {
+				// Find all canvases within this specific analytics widget and reset their initialized flag
+				target.querySelectorAll('canvas[data-initialized]').forEach(c => {
+					c.removeAttribute('data-initialized');
+				});
+
+				// Dispatch the event to trigger re-initialization
+				setTimeout(() => {
+					window.dispatchEvent(new CustomEvent('analytics:init'));
+				}, 50); // Small delay for DOM to settle
+			}
+		};
+
+		const fetchAvailableYears = (pondIds) => {
+			return new Promise((resolve) => {
+				let url = vegetationAvailableYearsProxyUrl;
+				if (pondIds && pondIds.length > 0) {
+					pondIds.forEach(id => {
+						url += '&pondIds[]=' + encodeURIComponent(id);
+					});
+				}
+				fetch(url)
+					.then(response => {
+						return response.text().then(text => {
+							return JSON.parse(text);
+						});
+					})
+					.then(years => {
+						resolve(years);
+					})
+					.catch(error => {
+						console.error('Chyba při načítání dostupných let:', error);
+						resolve([new Date().getFullYear()]);
+					});
+			});
+		};
+
+		const initVegetationWidget = () => {
+			const yearSelect = document.getElementById('vegetation-year-select');
+			const headerRow = document.getElementById('vegetation-table-header');
+			const contentBody = document.getElementById('vegetation-widget-content');
+			if (!yearSelect || !contentBody || !headerRow) return;
+
+			const currentYear = new Date().getFullYear();
+			let yearSelectTs = null;
+			let pondSelectTs = null;
+			let availableYears = [];
+
+			const populateYears = (years) => {
+				availableYears = years;
+				const previousValue = yearSelectTs ? yearSelectTs.getValue() : [];
+
+				if (yearSelectTs) {
+					// Použijeme TomSelect API pro aktualizaci options
+					yearSelectTs.clearOptions();
+					years.forEach(y => {
+						yearSelectTs.addOption({ value: String(y), text: String(y) });
+					});
+					yearSelectTs.refreshOptions(false);
+
+					// Znovu nastavíme hodnoty, které byly vybrány, pokud stále existují
+					const validYears = Array.isArray(previousValue) ? previousValue.filter(v => years.includes(parseInt(v))) : [];
+					if (validYears.length === 0) {
+						yearSelectTs.setValue(years.length > 0 ? [String(years[0])] : [String(currentYear)], true);
+					} else {
+						yearSelectTs.setValue(validYears, true);
+					}
+				} else {
+					// Fallback: přímo naplníme select (když TomSelect není k dispozici)
+					yearSelect.innerHTML = '';
+					years.forEach(y => {
+						yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+					});
+				}
+			};
+
+			const loadYearsForSelectedPonds = () => {
+				let selectedPonds = [];
+				if (pondSelectTs) {
+					const val = pondSelectTs.getValue();
+					if (Array.isArray(val)) {
+						selectedPonds = val.filter(id => id);
+					} else if (val) {
+						selectedPonds = [val];
+					}
+				} else {
+					const pondSelect = document.getElementById('vegetation-pond-select');
+					if (pondSelect) {
+						selectedPonds = Array.from(pondSelect.selectedOptions).map(opt => opt.value).filter(id => id);
+					}
+				}
+				return fetchAvailableYears(selectedPonds).then(years => {
+					populateYears(years);
+					return years;
+				});
+			};
+
+			const pondSelect = document.getElementById('vegetation-pond-select');
+
+			// Nejprve inicializujeme TomSelect pro rybníky a obnovíme výběr
+			if (pondSelect && typeof TomSelect !== 'undefined') {
+				pondSelectTs = new TomSelect(pondSelect, {
+					plugins: ['remove_button'],
+					create: false,
+					placeholder: 'Vyberte rybníky...',
+					onChange: () => {
+						const selectedPonds = pondSelectTs.getValue();
+						localStorage.setItem('vegetation-selected-ponds', JSON.stringify(selectedPonds));
+						// Při změně rybníků aktualizujeme dostupné roky
+						loadYearsForSelectedPonds();
+					}
+				});
+
+				// Restore selection from LocalStorage or default to all available ponds
+				const storedPondsJson = localStorage.getItem('vegetation-selected-ponds');
+				let hasRestoredPonds = false;
+				if (storedPondsJson) {
+					try {
+						const selectedPonds = JSON.parse(storedPondsJson);
+						if (Array.isArray(selectedPonds) && selectedPonds.length > 0) {
+							pondSelectTs.setValue(selectedPonds, true);
+							hasRestoredPonds = true;
+						}
+					} catch (e) {
+						console.error('Error parsing stored vegetation ponds:', e);
+					}
+				}
+				if (!hasRestoredPonds) {
+					const allPonds = Array.from(pondSelect.options).map(opt => opt.value).filter(v => v);
+					if (allPonds.length > 0) {
+						pondSelectTs.setValue(allPonds, true);
+					}
+				}
+			}
+
+			// Poté inicializujeme TomSelect pro roky
+			if (typeof TomSelect !== 'undefined') {
+				yearSelectTs = new TomSelect(yearSelect, {
+					plugins: ['remove_button'],
+					create: false,
+					placeholder: 'Roky...',
+					maxItems: null,
+					onChange: () => {
+						const selectedYears = yearSelectTs.getValue();
+						localStorage.setItem('vegetation-selected-years', JSON.stringify(selectedYears));
+					}
+				});
+			}
+
+			// Až poté načteme dostupné roky podle vybraných rybníků
+			loadYearsForSelectedPonds().then((years) => {
+				const currentAvailableYears = years || availableYears;
+				// Restore years selection from LocalStorage
+				const storedYearsJson = localStorage.getItem('vegetation-selected-years');
+				if (storedYearsJson && yearSelectTs) {
+					try {
+						const selectedYears = JSON.parse(storedYearsJson);
+						if (Array.isArray(selectedYears) && selectedYears.length > 0) {
+							// Filtrujeme jen roky, které jsou dostupné
+							const validYears = selectedYears.filter(y => currentAvailableYears.includes(parseInt(y)));
+							if (validYears.length > 0) {
+								yearSelectTs.setValue(validYears, true);
+							} else if (currentAvailableYears.length > 0) {
+								yearSelectTs.setValue([String(currentAvailableYears[0])], true);
+							}
+						} else if (currentAvailableYears.length > 0) {
+							yearSelectTs.setValue([String(currentAvailableYears[0])], true);
+						}
+					} catch (e) {
+						console.error('Error parsing stored vegetation years:', e);
+						if (currentAvailableYears.length > 0) {
+							yearSelectTs.setValue([String(currentAvailableYears[0])], true);
+						}
+					}
+				} else if (yearSelectTs && currentAvailableYears.length > 0) {
+					yearSelectTs.setValue([String(currentAvailableYears[0])], true);
+				}
+				loadData();
+			});
+
+			const filterToggleBtn = document.getElementById('vegetation-filter-btn');
+			const filterWrapper = document.getElementById('vegetation-filter-wrapper');
+			if (filterToggleBtn && filterWrapper) {
+				filterToggleBtn.addEventListener('click', () => {
+					filterWrapper.classList.toggle('d-none');
+				});
+			}
+
+			const applyBtn = document.getElementById('vegetation-pond-apply-filter');
+			if (applyBtn) {
+				applyBtn.addEventListener('click', () => {
+					loadData();
+				});
+			}
+
+			const renderPeriodCell = (p) => {
+				if (!p) return '<td class="text-center text-muted">-</td>';
+				let html = '<td class="text-center">' +
+					'<span class="badge fs-8 me-1" style="background-color: ' + p.color + '; color: ' + p.textColor + '; min-width: 24px;" title="Kategorie eutrofizace ' + p.letter + '">' + p.letter + '</span>' +
+					'<span class="text-muted small" title="Medián koncentrace chlorofylu-a ze všech měření v daném období">' + parseFloat(p.median).toFixed(0) + ' µg/l</span>';
+				if (p.count !== undefined && p.count !== null) {
+					html += '<br><span class="fs-9 text-muted small" title="Počet dní se satelitním měřením v daném období (počet hodnot v mediánu)">' + p.count + ' měření</span>';
+				}
+				if (p.count_percent !== undefined && p.count_percent !== null) {
+					html += ' <span class="fs-9 text-muted small" title="Průměrné procento pokrytí vodní plochy body měření">| ' + parseFloat(p.count_percent).toFixed(0) + ' %</span>';
+				}
+				html += '</td>';
+				return html;
+			};
+
+			const loadData = () => {
+				// Get selected years
+				let selectedYears = [];
+				if (yearSelectTs) {
+					const val = yearSelectTs.getValue();
+					if (Array.isArray(val)) {
+						selectedYears = val.filter(v => v);
+					} else if (val) {
+						selectedYears = [val];
+					}
+				} else {
+					selectedYears = Array.from(yearSelect.selectedOptions).map(opt => opt.value).filter(v => v);
+				}
+
+				if (selectedYears.length === 0) {
+					contentBody.innerHTML = '<tr><td colspan="5" class="text-center p-4 text-muted">Vyberte prosím alespoň jeden rok pro zobrazení dat.</td></tr>';
+					return;
+				}
+
+				// Get selected ponds
+				let selectedPonds = [];
+				if (pondSelectTs) {
+					const val = pondSelectTs.getValue();
+					if (Array.isArray(val)) {
+						selectedPonds = val.filter(id => id);
+					} else if (val) {
+						selectedPonds = [val];
+					}
+				} else {
+					const pondSelect = document.getElementById('vegetation-pond-select');
+					if (pondSelect) {
+						selectedPonds = Array.from(pondSelect.selectedOptions).map(opt => opt.value).filter(id => id);
+					}
+				}
+
+				if (selectedPonds.length === 0) {
+					contentBody.innerHTML = '<tr><td colspan="2" class="text-center p-4 text-muted">Vyberte prosím alespoň jeden rybník pro zobrazení dat.</td></tr>';
+					return;
+				}
+
+				const isSingleYear = selectedYears.length === 1;
+				const isSinglePond = selectedPonds.length === 1;
+				const isSinglePondMultiYear = isSinglePond && !isSingleYear;
+
+				// Získání názvu rybníka, pokud je vybrán právě jeden
+				let selectedPondName = '';
+				if (isSinglePond) {
+					if (pondSelectTs && pondSelectTs.options[selectedPonds[0]]) {
+						selectedPondName = pondSelectTs.options[selectedPonds[0]].text || pondSelectTs.options[selectedPonds[0]].name || '';
+					} else {
+						const pondSelect = document.getElementById('vegetation-pond-select');
+						if (pondSelect && pondSelect.selectedOptions[0]) {
+							selectedPondName = pondSelect.selectedOptions[0].text;
+						}
+					}
+				}
+
+				// Generate header dynamically
+				let headerHtml = '';
+				if (isSinglePondMultiYear) {
+					const pondLabel = selectedPondName ? '<br><span class="fs-9 text-muted fw-normal text-truncate d-inline-block" style="max-width: 140px;" title="' + selectedPondName + '">' + selectedPondName + '</span>' : '';
+					headerHtml =
+						'<th class="ps-3" style="width: 16%;">Rok' + pondLabel + '</th>' +
+						'<th class="text-center" style="width: 21%;">1. pol. vegetace<br><span class="fs-9 text-muted">1.5.–15.7.</span></th>' +
+						'<th class="text-center" style="width: 21%;">2. pol. vegetace<br><span class="fs-9 text-muted">16.7.–30.9.</span></th>' +
+						'<th class="text-center" style="width: 21%;">Vegetační obd.<br><span class="fs-9 text-muted">1.5.–30.9.</span></th>' +
+						'<th class="text-center" style="width: 21%;">Celý rok<br><span class="fs-9 text-muted">1.1.–31.12.</span></th>';
+				} else if (isSingleYear) {
+					headerHtml =
+						'<th class="ps-3">Rybník</th>' +
+						'<th class="text-center" style="width: 22%;">1. pol. vegetace<br><span class="fs-9 text-muted">1.5.–15.7.</span></th>' +
+						'<th class="text-center" style="width: 22%;">2. pol. vegetace<br><span class="fs-9 text-muted">16.7.–30.9.</span></th>' +
+						'<th class="text-center" style="width: 22%;">Vegetační obd.<br><span class="fs-9 text-muted">1.5.–30.9.</span></th>' +
+						'<th class="text-center" style="width: 22%;">Celý rok<br><span class="fs-9 text-muted">1.1.–31.12.</span></th>';
+				} else {
+					headerHtml = '<th class="ps-3">Rybník</th>';
+					selectedYears.forEach(y => {
+						headerHtml += '<th class="text-center" style="width: 22%;">' + y + '<br><span class="fs-9 text-muted">1.5.–30.9.</span></th>';
+					});
+				}
+				headerRow.innerHTML = headerHtml;
+
+				// Show skeleton loader
+				const colspan = (isSinglePondMultiYear || isSingleYear) ? 5 : (1 + selectedYears.length);
+				let skeletonHtml = '';
+				const skeletonRowCount = isSinglePondMultiYear ? Math.min(selectedYears.length, 6) : Math.min(selectedPonds.length, 5);
+				for (let i = 0; i < Math.max(skeletonRowCount, 2); i++) {
+					skeletonHtml += `
+						<div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+							<div class="skeleton rounded" style="width: 25%; height: 16px;"></div>
+							<div class="d-flex gap-4 align-items-center justify-content-end" style="width: 75%;">
+								<div class="skeleton rounded" style="width: 50px; height: 18px;"></div>
+								<div class="skeleton rounded" style="width: 50px; height: 18px;"></div>
+								<div class="skeleton rounded" style="width: 50px; height: 18px;"></div>
+								<div class="skeleton rounded" style="width: 50px; height: 18px;"></div>
+							</div>
+						</div>
+					`;
+				}
+				contentBody.innerHTML = `
+					<tr>
+						<td colspan="${ colspan}" class="p-0">
+							<div class="p-3">
+								${ skeletonHtml}
+							</div>
+						</td>
+					</tr>
+				`;
+
+				// Build URL with multiple years
+				let url = vegetationStatsProxyUrl;
+				selectedYears.forEach(yr => {
+					url += '&years[]=' + encodeURIComponent(yr);
+				});
+				selectedPonds.forEach(id => {
+					url += '&pondIds[]=' + encodeURIComponent(id);
+				});
+
+				fetch(url)
+					.then(response => {
+						if (!response.ok) throw new Error('Network response was not ok, status: ' + response.status);
+						return response.json();
+					})
+					.then(data => {
+						if (!data || data.length === 0) {
+							contentBody.innerHTML = '<tr><td colspan="' + colspan + '" class="text-center p-4 text-muted">Nebyly nalezeny žádné záznamy.</td></tr>';
+							return;
+						}
+
+						let html = '';
+						data.forEach(item => {
+							if (item.mode === 'single_pond_multi_year') {
+								let rowHtml = '<td class="ps-3 fw-bold text-dark fs-7">' + item.year + '</td>';
+								rowHtml += renderPeriodCell(item.p1);
+								rowHtml += renderPeriodCell(item.p2);
+								rowHtml += renderPeriodCell(item.p3);
+								rowHtml += renderPeriodCell(item.p4);
+								html += '<tr>' + rowHtml + '</tr>';
+							} else if (item.mode === 'single') {
+								let rowHtml = '<td class="ps-3 fw-medium">' + item.name + '</td>';
+								rowHtml += renderPeriodCell(item.p1);
+								rowHtml += renderPeriodCell(item.p2);
+								rowHtml += renderPeriodCell(item.p3);
+								rowHtml += renderPeriodCell(item.p4);
+								html += '<tr>' + rowHtml + '</tr>';
+							} else {
+								// Multi-year mode (více rybníků a více let)
+								let rowHtml = '<td class="ps-3 fw-medium">' + item.name + '</td>';
+								selectedYears.forEach(yr => {
+									rowHtml += renderPeriodCell(item.years ? item.years[String(yr)] : null);
+								});
+								html += '<tr>' + rowHtml + '</tr>';
+							}
+						});
+						contentBody.innerHTML = html;
+					})
+					.catch(error => {
+						console.error('Chyba při načítání dat vegetačních období:', error);
+						contentBody.innerHTML = '<tr><td colspan="' + colspan + '" class="text-center p-4 text-danger">Chyba při načítání dat.</td></tr>';
+					});
+			};
+
+			// Initial load
+			loadData();
+		};
+
+
+
+
+		const saveLayout = () => {
+			const layout = [];
+			widgetsContainer.querySelectorAll('.widget-wrapper').forEach(el => {
+				layout.push({
+					id: el.dataset.widgetId,
+					fullWidth: el.classList.contains('col-12')
+				});
+			});
+			fetch(saveLayoutUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(layout) });
+		};
+
+		const renderDashboard = (layout) => {
+			const storage = document.getElementById('analytics-control-storage');
+			const analyticsSnippetElement = document.getElementById('snippet--analyticsSnippet'); // Zde je oprava: Cílíme na skutečný Nette snippet element
+			// Move snippet back to storage before clearing widgetsContainer
+			if (storage && analyticsSnippetElement && !storage.contains(analyticsSnippetElement)) {
+				storage.appendChild(analyticsSnippetElement);
+			}
+			if (window.mapManager) {
+				window.mapManager.map.remove();
+				window.mapManager = null;
+				map = null;
+			}
+			widgetsContainer.innerHTML = ''; // Vyčistíme kontejner
+			layout.forEach(widgetConfig => {
+				const template = document.getElementById('template-' + widgetConfig.id);
+				if (!template) return;
+
+				const wrapper = document.createElement('div');
+				wrapper.dataset.widgetId = widgetConfig.id;
+				wrapper.className = 'widget-wrapper mb-4';
+				wrapper.classList.add(widgetConfig.fullWidth ? 'col-12' : 'col-md-6');
+
+				const card = document.createElement('div');
+				card.className = 'card border border-light-subtle shadow-sm rounded-3 overflow-hidden h-100';
+				card.innerHTML = template.innerHTML;
+				wrapper.appendChild(card);
+
+				// Nastavíme správnou ikonu pro změnu velikosti při vykreslení
+				const icon = wrapper.querySelector('.widget-size-toggle i');
+				if (icon) {
+					icon.classList.add(widgetConfig.fullWidth ? 'fa-compress' : 'fa-expand');
+				}
+
+				widgetsContainer.appendChild(wrapper);
+				
+				// If this is the analytics widget, move the snippet from storage to its target
+				if (widgetConfig.id === 'analytics-widget') {
+					const analyticsTarget = wrapper.querySelector('.analytics-widget-target');
+					if (analyticsTarget && analyticsSnippetElement && storage.contains(analyticsSnippetElement)) {
+						analyticsTarget.appendChild(analyticsSnippetElement);
+					}
+				}
+
+				// Speciální inicializace pro mapu
+				if (widgetConfig.id === 'map-widget') {
+					initMap();
+				}
+				if (widgetConfig.id === 'stats-widget') {
+					initStatsWidget();
+				}
+				if (widgetConfig.id === 'monitoring-widget') {
+					initMonitoringWidget();
+				}
+				if (widgetConfig.id === 'analytics-widget') {
+					initAnalyticsWidget();
+				}
+				if (widgetConfig.id === 'vegetation-widget') {
+					initVegetationWidget();
+				}
+			});
+			syncCheckboxes();
+		};
+
+		const syncCheckboxes = () => {
+			const activeWidgets = new Set();
+			widgetsContainer.querySelectorAll('.widget-wrapper').forEach(el => activeWidgets.add(el.dataset.widgetId));
+			document.querySelectorAll('.widget-toggle').forEach(checkbox => {
+				checkbox.checked = activeWidgets.has(checkbox.dataset.widgetId);
+			});
+		};
+
+		// === GLOBÁLNÍ FUNKCE PRO ZOBRAZENÍ ANALYTICS WIDGETU ===
+		// Volá se z analytics komponenty při kliknutí na tlačítko "Analýza dat" v mapě
+		window.ensureAnalyticsWidgetVisible = window.ensureAnalyticsWidgetVisible || function() {
+			const existingWidget = document.querySelector('.widget-wrapper[data-widget-id="analytics-widget"]');
+			if (existingWidget) return; // Widget už je viditelný
+
+			// Widget není v layoutu - přidáme ho
+			const currentLayout = [];
+			document.querySelectorAll('.widget-toggle:checked').forEach(cb => {
+				currentLayout.push({
+					id: cb.dataset.widgetId,
+					fullWidth: widgetsContainer.querySelector(`.widget-wrapper[data-widget-id="${cb.dataset.widgetId}"]`)?.classList.contains('col-12') || false
+				});
+			});
+			// Přidáme analytics widget
+			if (!currentLayout.find(w => w.id === 'analytics-widget')) {
+				currentLayout.push({ id: 'analytics-widget', fullWidth: false });
+			}
+			renderDashboard(currentLayout);
+			saveLayout();
+		};
+
+		// --- Inicializace ---
+		const defaultLayout = [
+			{ id: 'map-widget', fullWidth: false },
+			{ id: 'monitoring-widget', fullWidth: false },
+			{ id: 'stats-widget', fullWidth: false },
+			{ id: 'vegetation-widget', fullWidth: false },
+		];
+		renderDashboard(dashboardLayout && dashboardLayout.length > 0 ? dashboardLayout : defaultLayout);
+
+		// --- Event Listeners ---
+		new Sortable(widgetsContainer, {
+			handle: '.drag-handle',
+			animation: 150,
+			onEnd: saveLayout
+		});
+
+		document.querySelectorAll('.widget-toggle').forEach(checkbox => {
+			checkbox.addEventListener('change', () => {
+				// Sestavíme nové rozložení na základě zaškrtnutých políček
+				const currentLayout = [];
+				document.querySelectorAll('.widget-toggle:checked').forEach(cb => {
+					const widgetId = cb.dataset.widgetId;
+					const existingWidget = widgetsContainer.querySelector(`.widget-wrapper[data-widget-id="${widgetId}"]`);
+					currentLayout.push({
+						id: widgetId,
+						fullWidth: existingWidget ? existingWidget.classList.contains('col-12') : false
+					});
+				});
+				renderDashboard(currentLayout);
+				saveLayout();
+			});
+		});
+
+		widgetsContainer.addEventListener('click', (e) => {
+			const toggleButton = e.target.closest('.widget-size-toggle');
+			if (!toggleButton) return;
+
+			e.preventDefault(); // Pro jistotu zabráníme výchozí akci tlačítka
+
+			const wrapper = toggleButton.closest('.widget-wrapper');
+			const icon = toggleButton.querySelector('i.fa-solid');
+
+			// Explicitní a robustní kontrola a změna tříd a ikon
+			if (wrapper.classList.contains('col-md-6')) {
+				wrapper.classList.remove('col-md-6');
+				wrapper.classList.add('col-12');
+				icon.classList.remove('fa-expand');
+				icon.classList.add('fa-compress');
+			} else if (wrapper.classList.contains('col-12')) {
+				wrapper.classList.remove('col-12');
+				wrapper.classList.add('col-md-6');
+				icon.classList.remove('fa-compress');
+				icon.classList.add('fa-expand');
+			}
+
+			if (map && wrapper.dataset.widgetId === 'map-widget') {
+				setTimeout(() => map.resize(), 50); // Dáme mapě chvilku na překreslení po dokončení CSS přechodu
+			}
+			saveLayout();
+		});
+	});
+</script>
+
+
+
+
+{/block}

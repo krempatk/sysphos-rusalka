@@ -1,0 +1,206 @@
+{block content}
+{form contactForm, 
+    class => 'form-horizontal',
+    id => 'contact-detail-form',
+    data-subject-url-template => $presenter->link('updateSubjectSelect!', ['subjectType' => '__TYPE__'])}
+	<div class="d-flex align-items-center mb-3">
+		<a n:href="default" class="btn btn-sm btn-light-green me-2"><i class="fa-solid fa-arrow-left"></i></a>
+		<h1 class="h2 mb-0" n:block="title">{if $presenter->getParameter('contactId')}Upravit kontakt{else}Přidat nový kontakt{/if}</h1>
+		{input send, class => 'btn btn-sm btn-green ms-auto'}
+	</div>
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden mb-5">
+		<div class="card-body p-4">
+			<ul class=error n:if="$form->hasErrors()">
+				<li n:foreach="$form->getErrors() as $error">{$error}</li>
+			</ul>
+			<div class="form-floating mb-3">
+				{input name, class => 'form-control'}
+				{label name /}
+			</div>
+
+			<div class="form-floating mb-3">
+				{input email, class => 'form-control'}
+				{label email /}
+			</div>
+
+			<div class="form-floating mb-3">
+				{input phone, class => 'form-control'}
+				{label phone /}
+			</div>
+
+			{if $isGlobalAdmin ?? true}
+				<div class="form-floating mb-3">
+					{input subject_type, class => 'form-select', id => 'subject-type-select'}
+					{label subject_type /}
+				</div>
+
+				<div class="form-floating mb-3" id="subject-select-container">
+					{input subject_id, class => 'form-select', id => 'subject-id-select'}
+					{label subject_id /}
+				</div>
+			{else}
+				<div class="mb-3">
+					<label class="form-label fs-8 fw-bold text-muted text-uppercase mb-1 d-block">Přiřazený subjekt</label>
+					<div class="form-control bg-light text-dark py-2">
+						<i class="fa-solid fa-building me-2 text-muted"></i> {$scopedSubjectName ?? 'Vlastní subjekt'}
+					</div>
+					{input subject_id}
+				</div>
+			{/if}
+
+			<div class="mb-3">
+				<div class="d-none">
+					{input is_user, class => 'form-check-input', id => 'is-user-checkbox'}
+				</div>
+				<button type="button" class="btn btn-outline-secondary btn-sm" id="toggle-user-btn" data-bs-toggle="collapse" data-bs-target="#user-settings" aria-expanded="false" aria-controls="user-settings">
+					<i class="fa-solid fa-user-plus me-1" id="toggle-user-icon"></i>
+					<span id="toggle-user-text">Přidat uživatelský účet</span>
+				</button>
+				<div id="uncheck-warning" class="form-text text-danger mt-1" style="display: none;">
+					<i class="fa-solid fa-triangle-exclamation me-1"></i> Uložením formuláře bude systémový účet zrušen a přístup do systému odebrán.
+				</div>
+			</div>
+
+			<div class="collapse {if $form['is_user']->getValue()}show{/if}" id="user-settings">
+				<div class="bg-light-green p-3 rounded-3 border border-white mb-3">
+					<p class="fs-7 text-muted">Nastavení pro přihlašování do systému. Pokud není vyplněno heslo, bude při vytvoření nového účtu vygenerováno náhodné.</p>
+					<div class="form-floating mb-3">
+						{input user-password, class => 'form-control'}
+						{label user-password /}
+						<small class="form-text text-muted">{$form['user']['password']->getOption('description')}</small>
+					</div>
+					<div class="mb-3">
+						{label user-roles /}
+						{input user-roles, id => 'roles-select', class => 'tom-select'}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+{/form}
+{/block}
+
+{block scripts}
+<script>
+const initContactForm = function() {
+    const formElement = document.getElementById('contact-detail-form');
+    if (!formElement) return;
+
+    const subjectUrlTemplate = formElement.dataset.subjectUrlTemplate;
+    const tomSelectInstances = {};
+
+    const createTomSelect = (element, extraConfig = {}) => {
+        if (element && !element.tomselect) {
+            const defaultConfig = { 
+                create: false, 
+                sortField: { field: "text", direction: "asc" },
+                placeholder: element.getAttribute('placeholder') || 'Vyberte...'
+            };
+            return new TomSelect(element, Object.assign(defaultConfig, extraConfig));
+        }
+        return element ? element.tomselect : null;
+    };
+
+    // Inicializace všech TomSelectů
+    formElement.querySelectorAll('.tom-select').forEach(el => {
+        let config = {};
+        if (el.id === 'roles-select') config = { plugins: ['remove_button'] };
+        
+        tomSelectInstances[el.name] = createTomSelect(el, config);
+    });
+
+	// Logika pro varování při odpojení uživatelského účtu
+	const isUserCheckbox = document.getElementById('frm-contactForm-is_user');
+	const isUserButton = document.getElementById('is-user-toggle-btn');
+	const userSettingsDiv = document.getElementById('user-settings');
+	const warningMessage = document.getElementById('uncheck-warning');
+
+	if (isUserCheckbox && isUserButton && userSettingsDiv && warningMessage) {
+		// Zjistíme, zda byl checkbox na začátku zaškrtnutý.
+		// To znamená, že editujeme kontakt, který již má systémový účet.
+		const wasUserInitially = isUserCheckbox.checked;
+
+		// Funkce pro aktualizaci UI (tlačítka a polí)
+		const updateUserInterface = () => {
+			const isChecked = isUserCheckbox.checked;
+
+			// Ručně ovládáme zobrazení/skrytí kontejneru
+			if (isChecked) {
+				isUserButton.innerHTML = '<i class="fa-solid fa-user-check me-1"></i> Uživatel';
+				userSettingsDiv.classList.add('show');
+				isUserButton.classList.replace('btn-light-green', 'btn-green');
+			} else {
+				isUserButton.innerHTML = 'Uživatel';
+				userSettingsDiv.classList.remove('show');
+				isUserButton.classList.replace('btn-green', 'btn-light-green');
+			}
+
+			// Naše logika pro varovnou hlášku:
+			// Zobrazíme ji, pokud byl účet původně aktivní A ZÁROVEŇ ho uživatel právě odškrtl.
+			if (wasUserInitially && !isChecked) {
+				warningMessage.style.display = 'block';
+			} else {
+				warningMessage.style.display = 'none';
+			}
+		};
+
+		// Zavoláme funkci hned po načtení stránky, aby se UI správně inicializovalo
+		updateUserInterface();
+
+		isUserButton.addEventListener('click', function() {
+			isUserCheckbox.checked = !isUserCheckbox.checked; // Ručně přepneme stav skrytého checkboxu
+			updateUserInterface(); // A aktualizujeme UI
+		});
+	}
+
+    const updateSubjectIdSelect = async (selectedType) => {
+        const subjectIdTs = tomSelectInstances['subject_id'];
+        const subjectIdContainer = document.getElementById('subject-id-container');
+        
+        if (!subjectIdTs) return;
+
+        if (!selectedType) {
+            subjectIdTs.clear();
+            subjectIdTs.clearOptions();
+            subjectIdTs.disable();
+            subjectIdContainer.style.display = 'none';
+            return;
+        }
+
+        try {
+            const url = subjectUrlTemplate.replace('__TYPE__', selectedType);
+            const response = await fetch(url);
+            const data = await response.json();
+
+            subjectIdTs.clearOptions();
+            const options = Object.entries(data.subjects || {}).map(([id, name]) => ({ value: id, text: name }));
+            subjectIdTs.addOptions(options);
+            
+            const currentId = document.getElementById('frm-contactForm-subject_id').dataset.currentValue;
+            if (currentId && data.subjects[currentId]) {
+                subjectIdTs.setValue(currentId);
+            } else {
+                subjectIdTs.clear();
+            }
+
+            const hasData = options.length > 0;
+            if (hasData) subjectIdTs.enable(); else subjectIdTs.disable();
+            subjectIdContainer.style.display = hasData ? 'block' : 'none';
+        } catch (error) {
+            console.error('Chyba při načítání subjektů:', error);
+        }
+    };
+
+    if (tomSelectInstances['subject_type']) {
+        const initialVal = tomSelectInstances['subject_type'].getValue();
+        const subjectIdEl = document.getElementById('frm-contactForm-subject_id');
+        if (subjectIdEl.value) subjectIdEl.dataset.currentValue = subjectIdEl.value;
+
+        tomSelectInstances['subject_type'].on('change', (val) => updateSubjectIdSelect(val));
+        updateSubjectIdSelect(initialVal);
+    }
+};
+
+document.addEventListener('DOMContentLoaded', initContactForm);
+</script>
+{/block}

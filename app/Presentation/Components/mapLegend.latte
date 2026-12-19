@@ -1,0 +1,21 @@
+{var $prefix = ($isDetail ?? false) ? 'detail-' : ''}
+<!-- Legenda Eutrofizace a Vrstev Mapy -->
+<div id="{$prefix}map-legend-container" class="position-absolute bottom-0 end-0 z-3 m-2">
+	<div id="{$prefix}map-legend" class="bg-white p-2 rounded-2 shadow-sm d-none"> 
+		<div class="d-flex align-items-center justify-content-between mb-1 border-bottom pb-1">
+			<span class="fs-9 fw-bold text-dark">Legenda</span>
+			<button type="button" id="{$prefix}legend-toggle-minimize" class="btn btn-xs btn-link text-secondary p-0 ms-1" title="Minimalizovat legendu">
+				<i class="fa-solid fa-chevron-down fs-9"></i>
+			</button>
+		</div>
+		<div class="points-legend-section mb-2"></div>
+		<div id="{$prefix}legend-items"></div>
+	</div>
+	<div id="{$prefix}legend-minimized-pill" class="shadow-sm border bg-white bg-opacity-95 backdrop-blur px-2 py-1 rounded-3 d-none cursor-pointer chl-legend-pill" title="Zobrazit legendu">
+		<div class="d-flex align-items-center gap-1">
+			<i class="fa-solid fa-palette text-success fs-9"></i>
+			<span class="fs-9 fw-semibold">Legenda</span>
+			<i class="fa-solid fa-chevron-up text-muted fs-9"></i>
+		</div>
+	</div>
+</div>

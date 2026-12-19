@@ -1,0 +1,134 @@
+{block content}
+<div class="container">
+    <div class="d-flex align-items-center mb-4">
+        <a n:href="default" class="btn btn-sm btn-light-green me-2"><i class="fa-solid fa-arrow-left"></i></a>
+        <h1 class="h2 mb-0">{$title}</h1>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden p-4">
+                {form measurementForm}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                {input pond_id, class => 'form-select', id => 'pond-select'}
+                                {label pond_id /}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                {input point_id, class => 'form-select', id => 'point-select'}
+                                {label point_id /}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                {input unit_id, class => 'form-select'}
+                                {label unit_id /}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                {input value, class => 'form-control'}
+                                {label value /}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                {input measurement_time, class => 'form-control'}
+                                {label measurement_time /}
+                            </div>
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+                            <a n:href="default" class="btn btn-sm btn-light-green">Zrušit</a>
+                            {input send, class => 'btn btn-sm btn-green'}
+                        </div>
+                    </div>
+                {/form}
+            </div>
+        </div>
+        <div class="col-lg-6 d-flex flex-column position-relative">
+            <div id="map" class="flex-grow-1 map-responsive-height rounded-3 shadow-sm border border-light-subtle" style="min-height: 400px; overflow: hidden;" data-points-geojson="{$measurementPointsGeoJson}" data-ponds-osm-id-map="{$pondsOsmIdMap}" data-geojson-api-url="{$geoJsonApiUrl}"></div>
+        </div>
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script>
+    let mapManager;
+    $(function() {
+        mapManager = new MapManager('map', {
+            context: 'measurement-edit',
+            wmsLayers: {$wmsLayers},
+            apiGeoJsonProxyUrl: {$geoJsonApiUrl|noescape},
+            initialMeasurementPointsGeoJson: {$measurementPointsGeoJson|noescape},
+            pondsOsmIdMap: {$pondsOsmIdMap|noescape}
+        });
+
+        // --- Dependent Select for Measurement Points ---
+        const pondSelect = document.getElementById('pond-select');
+        const pointSelect = document.getElementById('point-select');
+
+        if (pondSelect && pointSelect) {
+            $(pondSelect).on('change', function () {
+                const pondId = this.value;
+                let url = this.dataset.url;
+                if (!url) return;
+                
+                url = url.includes('?') ? url + '&pondId=' + pondId : url + '?pondId=' + pondId;
+                
+                pointSelect.innerHTML = '<option value="">Načítám...</option>';
+                pointSelect.disabled = true;
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        pointSelect.innerHTML = '<option value="">- Vyberte monitorovací profil -</option>';
+                        for (const [id, name] of Object.entries(data.points)) {
+                            const option = document.createElement('option');
+                            option.value = id;
+                            option.textContent = name;
+                            pointSelect.appendChild(option);
+                        }
+                        pointSelect.disabled = false;
+                    })
+                    .catch(error => console.error('Chyba při načítání bodů:', error));
+            });
+        }
+
+        // Pre-fill pond in modal based on main form selection
+        const addPointModal = document.getElementById('addPointModal');
+        if (addPointModal) {
+            addPointModal.addEventListener('show.bs.modal', function () {
+                const mainPondSelect = document.getElementById('pond-select');
+                const modalPondSelect = addPointModal.querySelector('select[name="pond_id"]');
+                if (mainPondSelect && modalPondSelect) {
+                    modalPondSelect.value = mainPondSelect.value;
+                }
+            });
+        }
+
+        // --- Dynamické zobrazení pole Rybník v modálu pro přidání bodu ---
+        function togglePointPondVisibility() {
+            const $typeSelect = $('#point-type-select');
+            const $pondSelect = $('#point-pond-id');
+            const $row = $pondSelect.closest('tr'); // Najdeme celý řádek tabulky (tr), který obsahuje label i select
+
+            if ($typeSelect.val() == '1') { // 1 = Rybník
+                $row.show();
+            } else {
+                $row.hide();
+            }
+        }
+
+        $(document).on('change', '#point-type-select', togglePointPondVisibility);
+        // Spustíme i při otevření modálu, aby se nastavil výchozí stav
+        $('#addPointModal').on('shown.bs.modal', togglePointPondVisibility);
+    });
+</script>
+{/block}

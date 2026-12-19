@@ -1,0 +1,38 @@
+{block content}
+<div class="row justify-content-center vh-100 d-flex align-items-center justify-content-center">
+	<div class="col-md-6 col-lg-5">
+		<div class="card p-3">
+			<div class="text-center">
+				<h1 n:block="title" class="h3 mb-0">Přihlášení</h1>
+			</div>
+			<div class="card-body">
+				<form n:name=signInForm>
+					<ul class="alert alert-danger" n:if="$form->hasErrors()">
+						<li n:foreach="$form->getErrors() as $error">{$error}</li>
+					</ul>
+
+					<div class="form-floating mb-3">
+						<input n:name=username class="form-control" required>
+						<label n:name=username>{$form['username']->getLabel()}</label>
+					</div>
+
+					<div class="form-floating mb-3">
+						<input n:name=password class="form-control" required>
+						<label n:name=password>{$form['password']->getLabel()}</label>
+					</div>
+
+					<div class="d-grid">
+						<input n:name=send class="btn btn-primary">
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{/block}
+
+{block styles}
+{/block}
+
+{block scripts}
+{/block}

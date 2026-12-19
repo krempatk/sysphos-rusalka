@@ -1,0 +1,21 @@
+<nav aria-label="Stránkování" n:if="count($pages) > 1 || !$isFirst || !$isLast">
+	<ul class="pagination">
+		<li class="page-item {if $isFirst}disabled{/if}">
+			<a class="page-link ajax" href="{$prevUrl}">&laquo;</a>
+		</li>
+
+		{foreach $pages as $page}
+			{if $page->isSeparator}
+				<li class="page-item disabled"><span class="page-link">...</span></li>
+			{else}
+				<li class="page-item {if $page->isCurrent}active{/if}">
+					<a class="page-link ajax" href="{$page->url}">{$page->pageNumber}</a>
+				</li>
+			{/if}
+		{/foreach}
+
+		<li class="page-item {if $isLast}disabled{/if}">
+			<a class="page-link ajax" href="{$nextUrl}">&raquo;</a>
+		</li>
+	</ul>
+</nav>

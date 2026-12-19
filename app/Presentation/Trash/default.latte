@@ -1,0 +1,101 @@
+{block content}
+<h1 n:block="title" class="h2 mb-3">Koš</h1>
+
+<div class="ajax-list" n:snippet="trashList">
+	<div class="contextual-actions text-primary-emphasis mb-3">
+		<strong id="selection-counter"></strong>
+		{var $canRestore = $user->isAllowed('Trash', 'restore')}
+		{var $canForceDelete = $user->isAllowed('Trash', 'forceDelete')}
+		{if $canRestore || $canForceDelete}
+			<div class="ms-auto d-flex gap-2">
+				<button n:if="$canRestore" id="bulk-restore-btn" class="btn btn-sm btn-light-green" title="Obnovit vybrané" data-href="{link bulkRestore!}">
+					<i class="fa-solid fa-rotate-left me-1"></i> Obnovit
+				</button>
+				<button n:if="$canForceDelete" id="bulk-force-delete-btn" class="btn btn-sm btn-danger" title="Trvale smazat vybrané" data-href="{link bulkForceDelete!}">
+					<i class="fa-solid fa-trash me-1"></i> Trvale smazat
+				</button>
+			</div>
+		{/if}
+	</div>
+
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+		<div class="card-body p-2 px-3">
+			{if empty($items)}
+				<p class="text-muted mb-0 p-4 text-center">Koš je prázdný.</p>
+			{else}
+				<div class="table-responsive mb-0">
+					<table class="table align-middle mb-0 fs-8 list-view-table">
+						<thead class="border-bottom border-light">
+							<tr>
+								<th class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllTrashItems" title="Vybrat vše"></th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-id, 'ID'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-name, 'Název záznamu'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-type, 'Typ'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-deleted_at, 'Smazáno dne'}</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr n:foreach="$items as $item">
+								<td class="ps-3"><input type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="items[]" value="{$item->type}:{$item->id}"></td>
+								<td class="px-3"><span class="text-muted fs-8">{$item->id}</span></td>
+								<td class="px-3"><span class="fw-bold text-dark fs-7">{$item->name}</span></td>
+								<td class="px-3"><span class="badge bg-light-green text-dark border border-white fs-9 fw-normal">{$item->type}</span></td>
+								<td class="px-3"><span class="text-muted fs-8"><i class="fa-regular fa-clock me-1"></i>{$item->deleted_at|date:'j. n. Y H:i'}</span></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		</div>
+	</div>
+
+	<div class="d-flex justify-content-between align-items-center mt-4">
+		<div class="fs-7 text-muted">
+			{var $firstItem = ($currentPage - 1) * $itemsPerPage + 1}
+			{var $lastItem = min($itemCount, $currentPage * $itemsPerPage)}
+
+			{if $itemCount > 0}
+				Položky: {$firstItem} - {$lastItem} z {$itemCount}
+			{else}
+				Žádné položky
+			{/if}
+		</div>
+		{control paginator}
+		{control itemsPerPageControl}
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script n:syntax="off">
+$(function() {
+    // Inicializace univerzálního správce seznamu pro koš
+    initializeListView({
+        containerSelector: '.ajax-list',
+        tableSelector: '.list-view-table',
+        checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllTrashItems',
+        contextualActionsSelector: '.contextual-actions',
+        selectionCounterSelector: '#selection-counter',
+        selectionLabel: {
+            one: 'položka vybrána',
+            few: 'položky vybrány',
+            many: 'položek vybráno'
+        },
+        bulkActions: [
+            {
+                buttonSelector: '#bulk-restore-btn',
+                confirmationMessage: 'Opravdu chcete obnovit vybrané položky?',
+                dataKey: 'items'
+            },
+            {
+                buttonSelector: '#bulk-force-delete-btn',
+                confirmationMessage: 'Opravdu chcete trvale smazat vybrané položky? Tato akce je nevratná.',
+                dataKey: 'items'
+            }
+        ]
+    });
+});
+</script>
+{/block}

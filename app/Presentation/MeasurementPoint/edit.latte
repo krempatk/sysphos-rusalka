@@ -1,0 +1,290 @@
+{block content}
+<div class="container-fluid">
+    <div class="row g-4 mb-5">
+        <div class="col-lg-6">
+            {form pointForm, class => 'ajax'}
+                <div class="mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <a n:href="default" class="btn btn-sm btn-light-green flex-shrink-0"><i class="fa-solid fa-arrow-left"></i></a>
+                        <h1 class="h2 mb-0 text-truncate" n:block="title">
+                            {if !$canEdit}
+                                Detail monitorovacího profilu
+                            {elseif $presenter->getParameter('id')}
+                                Upravit monitorovací profil
+                            {else}
+                                Přidat nový monitorovací profil
+                            {/if}
+                        </h1>
+                        {if $canEdit}
+                            {input send, class => 'btn btn-sm btn-green ms-auto flex-shrink-0'}
+                        {/if}
+                    </div>
+                    <div n:if="!empty($scopedSubjectName)" class="mt-2">
+                        <span class="badge bg-secondary fs-7 text-wrap text-start lh-base">{$scopedSubjectName}</span>
+                    </div>
+                </div>
+
+                {if !$canEdit && $isShared}
+                    <div class="alert alert-success d-flex align-items-center mb-3">
+                        <i class="fa-solid fa-share-nodes fs-4 me-3 "></i>
+                        <div>
+                            <strong>Profil je nasdílen pro čtení</strong>
+                            <div class="small">Tento profil byl vašemu subjektu nasdílen vlastníkem. Máte přístup k prohlížení naměřených dat.</div>
+                        </div>
+                    </div>
+                {elseif !$canEdit && !$isShared}
+                    <div class="alert alert-warning mb-3">
+                        <div class="d-flex align-items-start mb-2">
+                            <i class="fa-solid fa-lock fs-4 me-3 mt-1 text-warning-emphasis"></i>
+                            <div>
+                                <strong class="d-block">Nenasdílený profil</strong>
+                                <div class="small text-muted">K tomuto profilu nemáte přístup k naměřeným datům, protože patří jinému subjektu a zatím vám nebyl nasdílen.</div>
+                            </div>
+                        </div>
+                        <div class="card bg-white border border-warning-subtle p-3 my-2">
+                            <div class="row g-2 fs-8">
+                                <div class="col-sm-6">
+                                    <span class="text-muted d-block">Profil:</span>
+                                    <strong>{$point->name}</strong>
+                                    <div n:if="$pointTypeLabel" class="text-muted">{$pointTypeLabel}{if $pointPondName} • {$pointPondName}{/if}</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <span class="text-muted d-block">Vlastník profilu:</span>
+                                    <strong>{if $ownerSubject}{$ownerSubject->name}{else}Nespecifikován{/if}</strong>
+                                </div>
+                                <div class="col-sm-6">
+                                    <span class="text-muted d-block">Kontaktní osoba vlastníka:</span>
+                                    {if $ownerContact}
+                                        <strong>{$ownerContact->name}</strong>
+                                        <div class="text-muted">
+                                            <a href="mailto:{$ownerContact->email}" class="text-decoration-none"><i class="fa-solid fa-envelope me-1"></i>{$ownerContact->email}</a>
+                                            {if !empty($ownerContact->phone)}<span class="ms-2"><i class="fa-solid fa-phone me-1"></i>{$ownerContact->phone}</span>{/if}
+                                        </div>
+                                    {else}
+                                        <span class="text-muted">Kontakt není uveden</span>
+                                    {/if}
+                                </div>
+                            </div>
+                        </div>
+                        {if $mailtoUrl}
+                            <div class="mt-2">
+                                <a href="{$mailtoUrl|noescape}" class="btn btn-sm btn-success">
+                                    <i class="fa-solid fa-envelope me-1"></i> Požádat vlastníka o nasdílení e-mailem
+                                </a>
+                            </div>
+                        {/if}
+                    </div>
+                {/if}
+
+                {if $canEdit}
+                <div class="card border border-light-subtle shadow-sm rounded-3" style="overflow: visible;">
+                    <div class="card-body p-4" style="overflow: visible;">
+                        <div class="form-floating mb-3">
+                            {input name, class => 'form-control'}
+                            {label name /}
+                        </div>
+                        <div class="form-floating mb-3">
+                            {input source, class => 'form-control'}
+                            {label source /}
+                        </div>
+                        <div class="form-floating mb-3">
+                            {input type, class => 'form-select', id => 'point-type-select'}
+                            {label type /}
+                        </div>
+                        <div class="form-floating mb-3" id="pond-select-container">
+                            {input pond_id, class => 'form-select', id => 'point-pond-id'}
+                            {label pond_id /}
+                        </div>
+                        <div class="form-floating mb-3">
+                            {input coordinates_gps, class => 'form-control'}
+                            {label coordinates_gps /}
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            {input shared_subjects, class => 'form-select tom-select'}
+                            {label shared_subjects /}
+                        </div>
+                    </div>
+                </div>
+                {elseif $isShared}
+                {* Nasdílený profil: pouze read-only přehled bez formulářových polí *}
+                <div class="card border border-light-subtle shadow-sm rounded-3">
+                    <div class="card-body p-4">
+                        <dl class="row mb-0 fs-7">
+                            <dt class="col-sm-4 text-muted fw-normal">Název profilu</dt>
+                            <dd class="col-sm-8 fw-semibold">{$point->name}</dd>
+                            <dt class="col-sm-4 text-muted fw-normal">Zdroj dat</dt>
+                            <dd class="col-sm-8">{$point->source ?: '–'}</dd>
+                            <dt class="col-sm-4 text-muted fw-normal">Typ profilu</dt>
+                            <dd class="col-sm-8">{$pointTypeLabel ?: '–'}</dd>
+                            <dt n:if="$pointPondName" class="col-sm-4 text-muted fw-normal">Rybník</dt>
+                            <dd n:if="$pointPondName" class="col-sm-8">{$pointPondName}</dd>
+                            <dt class="col-sm-4 text-muted fw-normal">GPS souřadnice</dt>
+                            <dd class="col-sm-8 mb-0">{$point->coordinates_gps ?: '–'}</dd>
+                        </dl>
+                    </div>
+                </div>
+                {/if}
+            {/form}
+        </div>
+        {* === PRAVÝ SLOUPEC: WIDGETY (Mapa a Přehled naměřených dat) === *}
+        <div class="col-lg-6 d-flex flex-column" id="point-widgets-col">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <ul class="nav nav-pills flex-wrap" id="pointWidgetTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="mapa-widget-tab" data-bs-toggle="tab" data-bs-target="#mapa-widget-pane" type="button" role="tab" aria-controls="mapa-widget-pane" aria-selected="true">
+                            <i class="fa-solid fa-map-location-dot me-1"></i>Mapa
+                        </button>
+                    </li>
+                    <li n:if="$presenter->getParameter('id')" class="nav-item" role="presentation">
+                        <button class="nav-link" id="monitoring-widget-tab" data-bs-toggle="tab" data-bs-target="#monitoring-widget-pane" type="button" role="tab" aria-controls="monitoring-widget-pane" aria-selected="false">
+                            <i class="fa-solid fa-chart-line me-1"></i>Přehled naměřených dat
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="tab-content flex-grow-1">
+                {* Záložka 1: Mapa *}
+                <div class="tab-pane fade show active h-100" id="mapa-widget-pane" role="tabpanel" aria-labelledby="mapa-widget-tab" tabindex="0">
+                    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden position-relative h-100" style="min-height: 500px;">
+                        <div id="map" class="w-100 h-100" style="min-height: 500px;"></div>
+                        <div n:if="$canEdit" class="text-muted small position-absolute bottom-0 end-0 p-2 me-3" title="Kliknutím do mapy nastavíte GPS souřadnice profilu.">
+                            <i class="fa-solid fa-question-circle bg-white cursor-pointer rounded border p-1"></i>
+                        </div>
+                    </div>
+                </div>
+
+                {* Záložka 2: Přehled naměřených dat (ve stylu detailu rybníka) *}
+                <div n:if="$presenter->getParameter('id')" class="tab-pane fade" id="monitoring-widget-pane" role="tabpanel" aria-labelledby="monitoring-widget-tab" tabindex="0">
+                    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden p-3">
+                        {if empty($pointStats) || (empty($pointStats->variables) && empty($pointStats->min_time) && empty($pointStats->measurements_count))}
+                            <div class="p-5 text-center text-muted">
+                                <i class="fa-solid fa-flask-vial fs-2 text-green mb-2 d-block opacity-50"></i>
+                                <div>Pro tento monitorovací profil zatím nebyla zaznamenána žádná naměřená data.</div>
+                            </div>
+                        {else}
+                            {* 1. Horní indikátory monitoringu *}
+                            <div class="p-3 rounded-3 bg-light-green border border-white mb-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fa-solid fa-chart-line text-green me-2"></i>
+                                    <span class="text-uppercase fs-8 fw-bold text-muted">Přehled monitoringu vody</span>
+                                </div>
+                                <div class="row g-2">
+                                    {* Poslední měření / Časový úsek *}
+                                    <div class="col-sm-6 col-12">
+                                        <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                            <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                <span class="fw-medium">Časový úsek měření</span>
+                                                <i class="fa-regular fa-calendar-check text-green"></i>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-baseline gap-1">
+                                                <span class="fs-6 fw-bold text-dark">
+                                                    {if !empty($pointStats->min_time)}
+                                                        {$pointStats->min_time instanceof \DateTimeInterface ? $pointStats->min_time->format('d.m.Y') : $pointStats->min_time} – {$pointStats->max_time instanceof \DateTimeInterface ? $pointStats->max_time->format('d.m.Y') : $pointStats->max_time}
+                                                    {else}
+                                                        -
+                                                    {/if}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {* Celkem záznamů *}
+                                    <div class="col-sm-6 col-12">
+                                        <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                            <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                <span class="fw-medium">Historie odběrů</span>
+                                                <i class="fa-solid fa-flask-vial text-green"></i>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-baseline gap-2">
+                                                <span class="fs-6 fw-bold text-dark">{$pointStats->measurements_count ?? 0}</span>
+                                                <span class="text-muted fs-8">záznamů</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {* 2. Měřené veličiny jako dlaždice/odznaky *}
+                            <div class="p-3 rounded-3 bg-white border border-light mb-3">
+                                <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-2">
+                                    <span class="fw-bold text-uppercase"><i class="fa-solid fa-list-check text-green me-1"></i>Sledované veličiny</span>
+                                </div>
+                                {if !empty($pointStats->variables)}
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {foreach explode(',', $pointStats->variables) as $varName}
+                                            <span class="badge bg-light-green text-dark border border-white fs-8 fw-normal px-2 py-1">
+                                                <i class="fa-solid fa-vial me-1 text-green"></i>{trim($varName)}
+                                            </span>
+                                        {/foreach}
+                                    </div>
+                                {else}
+                                    <span class="text-muted fs-8">Zatím nebyly zaznamenány žádné veličiny.</span>
+                                {/if}
+                            </div>
+
+                            {* 3. Odkaz na přechod do modulu Měření *}
+                            <div n:if="!empty($point)" class="pt-1">
+                                <a n:href="Measurement:default, filter => ['point_name' => $point->id]" class="btn btn-sm btn-light-green w-100">
+                                    <i class="fa-solid fa-chart-line me-1"></i> Zobrazit naměřená data v tabulce
+                                </a>
+                            </div>
+                        {/if}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script>
+$(function() {
+    const mapManager = new MapManager('map', {
+        context: 'measurement-point-edit',
+        wmsLayers: {$wmsLayers},
+        pondOsmId: {$pondOsmId},
+        focusPoint: {$focusPoint},
+        apiGeoJsonProxyUrl: {$apiGeoJsonProxyUrl|noescape},
+        initialMeasurementPointsGeoJson: {$measurementPointsGeoJson|noescape}
+    });
+
+    const mapTab = document.getElementById('mapa-widget-tab');
+    if (mapTab) {
+        mapTab.addEventListener('shown.bs.tab', () => {
+            if (mapManager && mapManager.map) {
+                mapManager.map.resize();
+            }
+        });
+    }
+
+    function togglePondVisibility() {
+        const typeSelect = document.getElementById('point-type-select');
+        const pondContainer = document.getElementById('pond-select-container');
+        if (typeSelect && pondContainer) {
+            if (typeSelect.value == '1') $(pondContainer).show();
+            else $(pondContainer).hide();
+        }
+    }
+    $('#point-type-select').on('change', togglePondVisibility);
+    togglePondVisibility();
+
+    document.querySelectorAll('.tom-select').forEach(el => {
+        if (!el.tomselect) {
+            new TomSelect(el, {
+                plugins: ['remove_button'],
+                maxItems: null,
+                maxOptions: 500,
+                searchField: ['text'],
+                sortField: { field: "text", direction: "asc" },
+                placeholder: el.getAttribute('data-placeholder') || 'Vyberte...'
+            });
+        }
+    });
+});
+</script>
+{/block}

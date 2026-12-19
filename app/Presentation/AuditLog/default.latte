@@ -1,0 +1,382 @@
+{block content}
+<div class="container-fluid">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<div class="d-flex align-items-center gap-2">
+			<h1 n:block="title" class="h2 mb-0">Audit log</h1>
+			<span n:if="!$isGlobalAdmin && $scopedSubjectName" class="badge bg-light text-dark border fs-8">
+				<i class="fa-solid fa-building me-1 text-muted"></i>Subjekt: {$scopedSubjectName}
+			</span>
+		</div>
+		<div class="d-flex gap-2 align-items-center">
+			<span n:snippet="filterButton">
+				{var $activeFilterCount = count(array_filter($filter))}
+				<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat záznamy auditu">
+					<i class="fa-solid fa-filter me-1"></i> Filtrovat
+					<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+				</button>
+			</span>
+		</div>
+	</div>
+
+	{* Filtr *}
+	<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+		<div class="card border border-light-subtle shadow-sm p-3 bg-light-subtle">
+			<form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+				<div class="row g-3 align-items-end">
+					<div n:foreach="$filterConfig as $name => $config" class="col-12 col-sm-6 col-md-4 col-lg-auto" style="min-width: 170px;">
+						<label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+						{if isset($config['type']) && $config['type'] === 'select'}
+							{var $items = $config['items'] ?? []}
+							<select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" {if !empty($config['multiple'])}multiple{/if} data-placeholder="{$config['label']}">
+								<option value=""></option>
+								<option n:foreach="$items as $key => $itemVal" value="{$key}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$key, array_map('strval', $filter[$name]), true) : (string)$filter[$name] === (string)$key)">{$itemVal}</option>
+							</select>
+						{elseif isset($config['type']) && in_array($config['type'], ['date', 'number', 'text'], true)}
+							<input type="{$config['type']}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}" placeholder="{$config['placeholder'] ?? ''}">
+						{else}
+							<input type="text" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+						{/if}
+					</div>
+
+					<div class="col-12 col-md-auto d-flex gap-2">
+						<a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr">
+							<i class="fa-solid fa-xmark me-1"></i>Resetovat
+						</a>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	{* Seznam audit logu *}
+	<div n:snippet="list" class="ajax-list">
+		<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+			<div class="card-body p-2 px-3">
+				<div class="table-responsive mb-0">
+					<table class="table align-middle mb-0 fs-8 list-view-table table-hover">
+						<thead class="border-bottom border-light">
+							<tr>
+								<th class="ps-3 py-3" style="width: 70px;">{control sortingControl-id, 'ID'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted" style="min-width: 140px;">{control sortingControl-created_at, 'Datum a čas'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted">{control sortingControl-action, 'Akce'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted">{control sortingControl-entity_table, 'Typ záznamu'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted">{control sortingControl-entity_id, 'ID entity'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted">{control sortingControl-user_name, 'Uživatel'}</th>
+								<th n:if="$isGlobalAdmin" class="py-3 px-3 text-uppercase fw-bold text-muted">{control sortingControl-subject_name, 'Subjekt'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted">{control sortingControl-ip_address, 'IP adresa'}</th>
+								<th class="py-3 px-3 text-uppercase fw-bold text-muted">Změny</th>
+								<th class="pe-3 py-3 text-end text-uppercase fw-bold text-muted" style="width: 80px;">Detail</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr n:foreach="$items as $item" class="align-middle" data-href="{link detail! $item->id}" style="cursor: pointer;">
+								<td class="ps-3"><span class="text-muted fw-mono">#{$item->id}</span></td>
+								<td class="px-3">
+									<span class="text-dark fw-medium">
+										<i class="fa-regular fa-clock me-1 text-muted"></i>{$item->created_at|date:'j. n. Y H:i:s'}
+									</span>
+								</td>
+								<td class="px-3">
+									{if $item->action === 'INSERT'}
+										<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+											<i class="fa-solid fa-plus me-1"></i>INSERT
+										</span>
+									{elseif $item->action === 'UPDATE'}
+										<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+											<i class="fa-solid fa-pen me-1"></i>UPDATE
+										</span>
+									{elseif $item->action === 'DELETE'}
+										<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+											<i class="fa-solid fa-trash me-1"></i>DELETE
+										</span>
+									{elseif $item->action === 'RESTORE'}
+										<span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
+											<i class="fa-solid fa-rotate-left me-1"></i>RESTORE
+										</span>
+									{else}
+										<span class="badge bg-secondary-subtle text-secondary border px-2 py-1">{$item->action}</span>
+									{/if}
+								</td>
+								<td class="px-3">
+									<span class="fw-semibold text-dark">
+										{$tableLabels[$item->entity_table] ?? $item->entity_table}
+									</span>
+									<small class="text-muted d-block fs-9">{$item->entity_table}</small>
+								</td>
+								<td class="px-3">
+									<span n:if="$item->entity_id" class="badge bg-light text-dark border">#{$item->entity_id}</span>
+									<span n:if="!$item->entity_id" class="text-muted">-</span>
+								</td>
+								<td class="px-3">
+									{if $item->user_name}
+										<span class="text-dark fw-medium">{$item->user_name}</span>
+										<small n:if="$item->user_id" class="text-muted d-block fs-9">ID: {$item->user_id}</small>
+									{else}
+										<span class="text-muted fst-italic">Systém / Nepřihlášen</span>
+									{/if}
+								</td>
+								<td n:if="$isGlobalAdmin" class="px-3">
+									<span class="text-muted">{$item->subject_name ?? '-'}</span>
+								</td>
+								<td class="px-3">
+									<span class="text-muted fs-9 font-monospace">{$item->ip_address ?? '-'}</span>
+								</td>
+								<td class="px-3">
+									{var $summary = $item->changes_summary}
+									{if $summary['type'] === 'update'}
+										{if $summary['count'] > 0}
+											<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle me-1">
+												{$summary['text']}
+											</span>
+											<span class="text-muted fs-9" title="{implode(', ', $summary['fields'])}">
+												{implode(', ', array_slice($summary['fields'], 0, 3))}{if count($summary['fields']) > 3}...{/if}
+											</span>
+										{else}
+											<span class="text-muted fs-9">{$summary['text']}</span>
+										{/if}
+									{elseif $summary['type'] === 'insert'}
+										<span class="badge bg-success-subtle text-success border border-success-subtle">
+											{$summary['text']}
+										</span>
+									{elseif $summary['type'] === 'delete'}
+										<span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+											{$summary['text']}
+										</span>
+									{else}
+										<span class="text-muted fs-9">-</span>
+									{/if}
+								</td>
+								<td class="pe-3 text-end">
+									<a n:href="detail! $item->id" class="btn btn-sm btn-outline-secondary ajax py-0 px-2" title="Zobrazit detail změn" onclick="event.stopPropagation();">
+										<i class="fa-solid fa-eye"></i>
+									</a>
+								</td>
+							</tr>
+							<tr n:if="!$items">
+								<td colspan="{if $isGlobalAdmin}10{else}9{/if}" class="text-center p-4 text-muted">
+									Nebyly nalezeny žádné záznamy v auditním logu odpovídající zadaným filtrům.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+		{* Stránkování *}
+		<div class="d-flex justify-content-between align-items-center mt-4">
+			<div class="fs-7 text-muted">
+				{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+				{var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+				{if $paginator->itemCount > 0}
+					Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+				{else}
+					Žádné položky
+				{/if}
+			</div>
+			{control paginator}
+			{control itemsPerPageControl}
+		</div>
+	</div>
+</div>
+
+{* Modální okno pro detail změn *}
+<div class="modal fade" id="auditDetailModal" tabindex="-1" aria-labelledby="auditDetailModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-xl modal-dialog-scrollable">
+		<div class="modal-content" n:snippet="detailModal">
+			{ifset $modalLog}
+				<div class="modal-header bg-light">
+					<div>
+						<h5 class="modal-title h5 mb-0" id="auditDetailModalLabel">
+							<i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>
+							Detail auditního záznamu #{$modalLog->id}
+						</h5>
+						<small class="text-muted">
+							{$tableLabels[$modalLog->entity_table] ?? $modalLog->entity_table} 
+							{if $modalLog->entity_id}#{$modalLog->entity_id}{/if}
+							&bull; {$modalLog->created_at|date:'j. n. Y H:i:s'}
+						</small>
+					</div>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
+				</div>
+				<div class="modal-body p-3">
+					{* Přehled metadat *}
+					<div class="row g-2 mb-3 p-3 bg-light rounded border">
+						<div class="col-sm-6 col-md-3">
+							<span class="fs-8 text-muted d-block">Akce:</span>
+							{if $modalLog->action === 'INSERT'}
+								<span class="badge bg-success">INSERT (Vložení)</span>
+							{elseif $modalLog->action === 'UPDATE'}
+								<span class="badge bg-primary">UPDATE (Změna)</span>
+							{elseif $modalLog->action === 'DELETE'}
+								<span class="badge bg-danger">DELETE (Smazání)</span>
+							{else}
+								<span class="badge bg-secondary">{$modalLog->action}</span>
+							{/if}
+						</div>
+						<div class="col-sm-6 col-md-3">
+							<span class="fs-8 text-muted d-block">Uživatel:</span>
+							<strong class="fs-8">{$modalLog->user_name ?? 'Systém'}</strong>
+							<span n:if="$modalLog->user_email" class="text-muted fs-9 d-block">{$modalLog->user_email}</span>
+						</div>
+						<div class="col-sm-6 col-md-3">
+							<span class="fs-8 text-muted d-block">Subjekt:</span>
+							<span class="fs-8">{$modalLog->subject_name ?? '-'}</span>
+						</div>
+						<div class="col-sm-6 col-md-3">
+							<span class="fs-8 text-muted d-block">IP adresa:</span>
+							<code class="fs-8">{$modalLog->ip_address ?? '-'}</code>
+						</div>
+					</div>
+
+					{* Záložky pro porovnání vs surový JSON *}
+					<ul class="nav nav-tabs mb-3" id="diffTabs" role="tablist">
+						<li class="nav-item" role="presentation">
+							<button class="nav-link active" id="table-tab" data-bs-toggle="tab" data-bs-target="#table-tab-pane" type="button" role="tab" aria-controls="table-tab-pane" aria-selected="true">
+								<i class="fa-solid fa-table-columns me-1"></i> Porovnání hodnot
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button class="nav-link" id="json-tab" data-bs-toggle="tab" data-bs-target="#json-tab-pane" type="button" role="tab" aria-controls="json-tab-pane" aria-selected="false">
+								<i class="fa-solid fa-code me-1"></i> Surový JSON
+							</button>
+						</li>
+					</ul>
+
+					<div class="tab-content" id="diffTabsContent">
+						{* Tab 1: Vizuální diff tabulka *}
+						<div class="tab-pane fade show active" id="table-tab-pane" role="tabpanel" aria-labelledby="table-tab" tabindex="0">
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<span class="fs-8 text-muted">Celkem sledovaných atributů: {count($modalDiff)}</span>
+								<div class="form-check form-switch mb-0">
+									<input class="form-check-input" type="checkbox" id="toggleOnlyChanged">
+									<label class="form-check-label fs-8" for="toggleOnlyChanged">Zobrazit pouze změněné hodnoty</label>
+								</div>
+							</div>
+
+							<div class="table-responsive border rounded">
+								<table class="table table-sm table-bordered align-middle mb-0 fs-8" id="diffTable">
+									<thead class="table-light">
+										<tr>
+											<th style="width: 220px;">Atribut / Pole</th>
+											<th style="width: 100px;" class="text-center">Stav</th>
+											<th style="width: 40%;">Původní hodnota (stará)</th>
+											<th style="width: 40%;">Nová hodnota</th>
+										</tr>
+									</thead>
+									<tbody>
+										{foreach $modalDiff as $row}
+											<tr class="{if $row['is_changed']}diff-changed table-warning{else}diff-unchanged{/if}">
+												<td class="fw-bold font-monospace">{$row['key']}</td>
+												<td class="text-center">
+													{if $row['status'] === 'modified'}
+														<span class="badge bg-warning text-dark">Změněno</span>
+													{elseif $row['status'] === 'added'}
+														<span class="badge bg-success">Přidáno</span>
+													{elseif $row['status'] === 'removed'}
+														<span class="badge bg-danger">Odstraněno</span>
+													{else}
+														<span class="badge bg-light text-muted border">Beze změny</span>
+													{/if}
+												</td>
+												<td class="font-monospace text-break bg-light-subtle">
+													{if $row['has_old']}
+														{if is_array($row['old'])}
+															<pre class="mb-0 fs-9">{json_encode($row['old'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}</pre>
+														{elseif $row['old'] === null}
+															<em class="text-muted">null</em>
+														{elseif $row['old'] === ''}
+															<em class="text-muted">prázdný řetězec</em>
+														{else}
+															{$row['old']}
+														{/if}
+													{else}
+														<span class="text-muted">&mdash;</span>
+													{/if}
+												</td>
+												<td class="font-monospace text-break bg-light-subtle">
+													{if $row['has_new']}
+														{if is_array($row['new'])}
+															<pre class="mb-0 fs-9">{json_encode($row['new'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}</pre>
+														{elseif $row['new'] === null}
+															<em class="text-muted">null</em>
+														{elseif $row['new'] === ''}
+															<em class="text-muted">prázdný řetězec</em>
+														{else}
+															{$row['new']}
+														{/if}
+													{else}
+														<span class="text-muted">&mdash;</span>
+													{/if}
+												</td>
+											</tr>
+										{/foreach}
+									</tbody>
+								</table>
+							</div>
+						</div>
+
+						{* Tab 2: Surový JSON *}
+						<div class="tab-pane fade" id="json-tab-pane" role="tabpanel" aria-labelledby="json-tab" tabindex="0">
+							<div class="row g-3">
+								<div class="col-md-6">
+									<label class="fs-8 fw-bold text-muted mb-1 d-block">Původní data (old_values):</label>
+									<pre class="bg-dark text-light p-3 rounded fs-9 overflow-auto" style="max-height: 400px;"><code>{if $modalLog->old_values}{json_encode(json_decode($modalLog->old_values), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}{else}null{/if}</code></pre>
+								</div>
+								<div class="col-md-6">
+									<label class="fs-8 fw-bold text-muted mb-1 d-block">Nová data (new_values):</label>
+									<pre class="bg-dark text-light p-3 rounded fs-9 overflow-auto" style="max-height: 400px;"><code>{if $modalLog->new_values}{json_encode(json_decode($modalLog->new_values), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}{else}null{/if}</code></pre>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Zavřít</button>
+				</div>
+			{/ifset}
+		</div>
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script n:syntax="off">
+$(function() {
+	// Rozšíření Nette AJAX pro automatické zobrazení modálu s detailem
+	if (typeof $.nette !== 'undefined') {
+		$.nette.ext('auditDetailModal', {
+			success: function (payload) {
+				if (payload && payload.openDetailModal) {
+					var modalEl = document.getElementById('auditDetailModal');
+					if (modalEl) {
+						var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+						modal.show();
+					}
+				}
+			}
+		});
+	}
+
+	// Kliknutí na řádek tabulky otevře detail přes AJAX
+	$(document).on('click', '.list-view-table tbody tr[data-href]', function(e) {
+		if ($(e.target).closest('a, button, input').length === 0) {
+			var href = $(this).data('href');
+			if (href) {
+				$.nette.ajax({ url: href });
+			}
+		}
+	});
+
+	// Přepínač pro zobrazení pouze změněných hodnot v diff tabulce
+	$(document).on('change', '#toggleOnlyChanged', function() {
+		if ($(this).is(':checked')) {
+			$('#diffTable tr.diff-unchanged').hide();
+		} else {
+			$('#diffTable tr.diff-unchanged').show();
+		}
+	});
+});
+</script>
+{/block}

@@ -1,0 +1,439 @@
+"id","catalog_type","name","parent_id","data_type","ext","deleted_at"
+"13829","balance_value","zelené hnojení","13313",NULL,"0",NULL
+"13828","balance_value","kejda (prasat)","13313",NULL,"0",NULL
+"13827","balance_value","podzemnice - extrahovaný šrot","13308",NULL,"0",NULL
+"13826","balance_value","slunečnice - extrahovaný šrot","13308",NULL,"0",NULL
+"13825","balance_value","řepka - výlisky","13308",NULL,"0",NULL
+"13824","balance_value","řepka - extrahovaný šrot","13308",NULL,"0",NULL
+"13823","balance_value","len - extrahovaný šrot","13308",NULL,"0",NULL
+"13822","balance_value","len - výlisky","13308",NULL,"0",NULL
+"13821","balance_value","sójove boby","13308",NULL,"0",NULL
+"13820","balance_value","len - semeno","13308",NULL,"0",NULL
+"13804","balance_value","nemoc","13368",,"0",NULL
+"13803","balance_value","kyslíkový deficit","13368",,"0",NULL
+"13802","balance_value","otrava","13368",,"0",NULL
+"13801","balance_value","povodeň","13368",,"0",NULL
+"13800","balance_value","Slunečnice pestrá","13365",,"0",NULL
+"13799","balance_value","Sumeček černý","13365",,"0",NULL
+"13798","balance_value","Sumeček americký","13365",,"0",NULL
+"13797","balance_value","Ježdík obecný","13365",,"0",NULL
+"13796","balance_value","Okoun říční","13365",,"0",NULL
+"13795","balance_value","Cejnek malý","13365",,"0",NULL
+"13794","balance_value","Cejn velký","13365",,"0",NULL
+"13793","balance_value","Perlín ostrobřichý","13365",,"0",NULL
+"13792","balance_value","Plotice obecná","13365",,"0",NULL
+"13791","balance_value","Karas stříbřitý","13365",,"0",NULL
+"13790","balance_value","Střevlička východní","13365",,"0",NULL
+"13789","balance_value","chlorové vápno","13362",,"0",NULL
+"13788","balance_value","hydrát vápna","13362",,"0",NULL
+"13787","balance_value","pálené vápno","13362",,"0",NULL
+"13786","balance_value","mikromletý vápenec","13362",,"0",NULL
+"13780","balance_value","Norek americký","13353",,"0",NULL
+"13779","balance_value","Vydra říční","13353",,"0",NULL
+"13778","balance_value","Potápka roháč","13353",,"0",NULL
+"13777","balance_value","Mořčák","13353",,"0",NULL
+"13776","balance_value","Racek mořský","13353",,"0",NULL
+"13775","balance_value","Racek (malé druhy)","13353",,"0",NULL
+"13774","balance_value","Volavka bílá","13353",,"0",NULL
+"13773","balance_value","Volavka popelavá","13353",,"0",NULL
+"13772","balance_value","Kormorán chocholatý","13353",,"0",NULL
+"13771","balance_value","Kormorán malý","13353",,"0",NULL
+"13770","balance_value","Kormorán velký","13353",,"0",NULL
+"13769","balance_value","cejn","13346",,"0",NULL
+"13768","balance_value","Okgen","13346",,"0",NULL
+"13767","balance_value","Ok₄","13346",,"0",NULL
+"13766","balance_value","Ok₃","13346",,"0",NULL
+"13765","balance_value","Ok₂","13346",,"0",NULL
+"13764","balance_value","Ok₁","13346",,"0",NULL
+"13763","balance_value","Okᵣ","13346",,"0",NULL
+"13762","balance_value","karas stříbřitý","13346",,"0",NULL
+"13761","balance_value","bíla ryba","13346",,"0",NULL
+"13760","balance_value","Tpgen","13346",,"0",NULL
+"13759","balance_value","Tp₅","13346",,"0",NULL
+"13758","balance_value","Tp₄","13346",,"0",NULL
+"13757","balance_value","Tp₃","13346",,"0",NULL
+"13756","balance_value","Tp₂","13346",,"0",NULL
+"13755","balance_value","Tp₁","13346",,"0",NULL
+"13754","balance_value","Tpᵣ","13346",,"0",NULL
+"13753","balance_value","Tpₖ","13346",,"0",NULL
+"13752","balance_value","Tbgen","13346",,"0",NULL
+"13751","balance_value","Tb₅","13346",,"0",NULL
+"13750","balance_value","Tb₄","13346",,"0",NULL
+"13749","balance_value","Tb₃","13346",,"0",NULL
+"13748","balance_value","Tb₂","13346",,"0",NULL
+"13747","balance_value","Tb₁","13346",,"0",NULL
+"13746","balance_value","Tbᵣ","13346",,"0",NULL
+"13745","balance_value","Tbₖ","13346",,"0",NULL
+"13744","balance_value","Abgen","13346",,"0",NULL
+"13743","balance_value","Ab₅","13346",,"0",NULL
+"13742","balance_value","Ab₄","13346",,"0",NULL
+"13741","balance_value","Ab₃","13346",,"0",NULL
+"13740","balance_value","Ab₂","13346",,"0",NULL
+"13739","balance_value","Ab₁","13346",,"0",NULL
+"13738","balance_value","Abᵣ","13346",,"0",NULL
+"13737","balance_value","Abₖ","13346",,"0",NULL
+"13736","balance_value","Sugen","13346",,"0",NULL
+"13735","balance_value","Su₅","13346",,"0",NULL
+"13734","balance_value","Su₄","13346",,"0",NULL
+"13733","balance_value","Su₃","13346",,"0",NULL
+"13732","balance_value","Su₂","13346",,"0",NULL
+"13731","balance_value","Su₁","13346",,"0",NULL
+"13730","balance_value","Suᵣ","13346",,"0",NULL
+"13729","balance_value","Suₖ","13346",,"0",NULL
+"13728","balance_value","Cagen","13346",,"0",NULL
+"13727","balance_value","Ca₄","13346",,"0",NULL
+"13726","balance_value","Ca₃","13346",,"0",NULL
+"13725","balance_value","Ca₂","13346",,"0",NULL
+"13724","balance_value","Ca₁","13346",,"0",NULL
+"13723","balance_value","Caᵣ","13346",,"0",NULL
+"13722","balance_value","Šgen","13346",,"0",NULL
+"13721","balance_value","Š₅","13346",,"0",NULL
+"13720","balance_value","Š₄","13346",,"0",NULL
+"13719","balance_value","Š₃","13346",,"0",NULL
+"13718","balance_value","Š₂","13346",,"0",NULL
+"13717","balance_value","Š₁","13346",,"0",NULL
+"13716","balance_value","Šᵣ","13346",,"0",NULL
+"13715","balance_value","Pe₄","13346",,"0",NULL
+"13714","balance_value","Pe₃","13346",,"0",NULL
+"13713","balance_value","Pe₂","13346",,"0",NULL
+"13712","balance_value","Pe₁","13346",,"0",NULL
+"13711","balance_value","Peᵣ","13346",,"0",NULL
+"13710","balance_value","Peₖ","13346",,"0",NULL
+"13709","balance_value","Ma₄","13346",,"0",NULL
+"13708","balance_value","Ma₃","13346",,"0",NULL
+"13707","balance_value","Ma₂","13346",,"0",NULL
+"13706","balance_value","Ma₁","13346",,"0",NULL
+"13705","balance_value","Maᵣ","13346",,"0",NULL
+"13704","balance_value","Maₖ","13346",,"0",NULL
+"13703","balance_value","Lgen","13346",,"0",NULL
+"13702","balance_value","L₅","13346",,"0",NULL
+"13701","balance_value","L₄","13346",,"0",NULL
+"13700","balance_value","L₃","13346",,"0",NULL
+"13699","balance_value","L₂","13346",,"0",NULL
+"13698","balance_value","L₁","13346",,"0",NULL
+"13697","balance_value","Lᵣ","13346",,"0",NULL
+"13696","balance_value","Kgen","13346",,"0",NULL
+"13695","balance_value","K₅ - lys.","13346",,"0",NULL
+"13694","balance_value","K₅ - šup.","13346",,"0",NULL
+"13693","balance_value","K₄ - lys.","13346",,"0",NULL
+"13692","balance_value","K₄ - šup.","13346",,"0",NULL
+"13691","balance_value","K₃ - lys.","13346",,"0",NULL
+"13690","balance_value","K₃ - šup.","13346",,"0",NULL
+"13689","balance_value","Kₖ - lys.","13346",,"0",NULL
+"13688","balance_value","Kₖ - šup.","13346",,"0",NULL
+"13687","balance_value","Kᵣ - lys.","13346",,"0",NULL
+"13686","balance_value","Kᵣ - šup.","13346",,"0",NULL
+"13685","balance_value","K₂ - lys.","13346",,"0",NULL
+"13684","balance_value","K₂ - šup.","13346",,"0",NULL
+"13683","balance_value","K₁ - lys.","13346",,"0",NULL
+"13682","balance_value","K₁ - šup.","13346",,"0",NULL
+"13681","balance_value","cejn","13339",,"0",NULL
+"13680","balance_value","Okgen","13339",,"0",NULL
+"13679","balance_value","Ok₄","13339",,"0",NULL
+"13678","balance_value","Ok₃","13339",,"0",NULL
+"13677","balance_value","Ok₂","13339",,"0",NULL
+"13676","balance_value","Ok₁","13339",,"0",NULL
+"13675","balance_value","Okᵣ","13339",,"0",NULL
+"13674","balance_value","karas stříbřitý","13339",,"0",NULL
+"13673","balance_value","bíla ryba","13339",,"0",NULL
+"13672","balance_value","Tpgen","13339",,"0",NULL
+"13671","balance_value","Tp₅","13339",,"0",NULL
+"13670","balance_value","Tp₄","13339",,"0",NULL
+"13669","balance_value","Tp₃","13339",,"0",NULL
+"13668","balance_value","Tp₂","13339",,"0",NULL
+"13667","balance_value","Tp₁","13339",,"0",NULL
+"13666","balance_value","Tpᵣ","13339",,"0",NULL
+"13665","balance_value","Tpₖ","13339",,"0",NULL
+"13664","balance_value","Tbgen","13339",,"0",NULL
+"13663","balance_value","Tb₅","13339",,"0",NULL
+"13662","balance_value","Tb₄","13339",,"0",NULL
+"13661","balance_value","Tb₃","13339",,"0",NULL
+"13660","balance_value","Tb₂","13339",,"0",NULL
+"13659","balance_value","Tb₁","13339",,"0",NULL
+"13658","balance_value","Tbᵣ","13339",,"0",NULL
+"13657","balance_value","Tbₖ","13339",,"0",NULL
+"13656","balance_value","Abgen","13339",,"0",NULL
+"13655","balance_value","Ab₅","13339",,"0",NULL
+"13654","balance_value","Ab₄","13339",,"0",NULL
+"13653","balance_value","Ab₃","13339",,"0",NULL
+"13652","balance_value","Ab₂","13339",,"0",NULL
+"13651","balance_value","Ab₁","13339",,"0",NULL
+"13650","balance_value","Abᵣ","13339",,"0",NULL
+"13649","balance_value","Abₖ","13339",,"0",NULL
+"13648","balance_value","Sugen","13339",,"0",NULL
+"13647","balance_value","Su₅","13339",,"0",NULL
+"13646","balance_value","Su₄","13339",,"0",NULL
+"13645","balance_value","Su₃","13339",,"0",NULL
+"13644","balance_value","Su₂","13339",,"0",NULL
+"13643","balance_value","Su₁","13339",,"0",NULL
+"13642","balance_value","Suᵣ","13339",,"0",NULL
+"13641","balance_value","Suₖ","13339",,"0",NULL
+"13640","balance_value","Cagen","13339",,"0",NULL
+"13639","balance_value","Ca₄","13339",,"0",NULL
+"13638","balance_value","Ca₃","13339",,"0",NULL
+"13637","balance_value","Ca₂","13339",,"0",NULL
+"13636","balance_value","Ca₁","13339",,"0",NULL
+"13635","balance_value","Caᵣ","13339",,"0",NULL
+"13634","balance_value","Šgen","13339",,"0",NULL
+"13633","balance_value","Š₅","13339",,"0",NULL
+"13632","balance_value","Š₄","13339",,"0",NULL
+"13631","balance_value","Š₃","13339",,"0",NULL
+"13630","balance_value","Š₂","13339",,"0",NULL
+"13629","balance_value","Š₁","13339",,"0",NULL
+"13628","balance_value","Šᵣ","13339",,"0",NULL
+"13627","balance_value","Pe₄","13339",,"0",NULL
+"13626","balance_value","Pe₃","13339",,"0",NULL
+"13625","balance_value","Pe₂","13339",,"0",NULL
+"13624","balance_value","Pe₁","13339",,"0",NULL
+"13623","balance_value","Peᵣ","13339",,"0",NULL
+"13622","balance_value","Peₖ","13339",,"0",NULL
+"13621","balance_value","Ma₄","13339",,"0",NULL
+"13620","balance_value","Ma₃","13339",,"0",NULL
+"13619","balance_value","Ma₂","13339",,"0",NULL
+"13618","balance_value","Ma₁","13339",,"0",NULL
+"13617","balance_value","Maᵣ","13339",,"0",NULL
+"13616","balance_value","Maₖ","13339",,"0",NULL
+"13615","balance_value","Lgen","13339",,"0",NULL
+"13614","balance_value","L₅","13339",,"0",NULL
+"13613","balance_value","L₄","13339",,"0",NULL
+"13612","balance_value","L₃","13339",,"0",NULL
+"13611","balance_value","L₂","13339",,"0",NULL
+"13610","balance_value","L₁","13339",,"0",NULL
+"13609","balance_value","Lᵣ","13339",,"0",NULL
+"13608","balance_value","Kgen","13339",,"0",NULL
+"13607","balance_value","K₅ - lys.","13339",,"0",NULL
+"13606","balance_value","K₅ - šup.","13339",,"0",NULL
+"13605","balance_value","K₄ - lys.","13339",,"0",NULL
+"13604","balance_value","K₄ - šup.","13339",,"0",NULL
+"13603","balance_value","K₃ - lys.","13339",,"0",NULL
+"13602","balance_value","K₃ - šup.","13339",,"0",NULL
+"13601","balance_value","Kₖ - lys.","13339",,"0",NULL
+"13600","balance_value","Kₖ - šup.","13339",,"0",NULL
+"13599","balance_value","Kᵣ - lys.","13339",,"0",NULL
+"13598","balance_value","Kᵣ - šup.","13339",,"0",NULL
+"13597","balance_value","K₂ - lys.","13339",,"0",NULL
+"13596","balance_value","K₂ - šup.","13339",,"0",NULL
+"13595","balance_value","K₁ - lys.","13339",,"0",NULL
+"13594","balance_value","K₁ - šup.","13339",,"0",NULL
+"13593","balance_value","plotice/perlín","13331",,"0",NULL
+"13592","balance_value","cejn","13331",,"0",NULL
+"13591","balance_value","Okgen","13331",,"0",NULL
+"13590","balance_value","Ok₄","13331",,"0",NULL
+"13589","balance_value","Ok₃","13331",,"0",NULL
+"13588","balance_value","Ok₂","13331",,"0",NULL
+"13587","balance_value","Ok₁","13331",,"0",NULL
+"13586","balance_value","Okᵣ","13331",,"0",NULL
+"13585","balance_value","karas stříbřitý","13331",,"0",NULL
+"13584","balance_value","bíla ryba","13331",,"0",NULL
+"13583","balance_value","Tpgen","13331",,"0",NULL
+"13582","balance_value","Tp₅","13331",,"0",NULL
+"13581","balance_value","Tp₄","13331",,"0",NULL
+"13580","balance_value","Tp₃","13331",,"0",NULL
+"13579","balance_value","Tp₂","13331",,"0",NULL
+"13578","balance_value","Tp₁","13331",,"0",NULL
+"13577","balance_value","Tpᵣ","13331",,"0",NULL
+"13576","balance_value","Tpₖ","13331",,"0",NULL
+"13575","balance_value","Tbgen","13331",,"0",NULL
+"13574","balance_value","Tb₅","13331",,"0",NULL
+"13573","balance_value","Tb₄","13331",,"0",NULL
+"13572","balance_value","Tb₃","13331",,"0",NULL
+"13571","balance_value","Tb₂","13331",,"0",NULL
+"13570","balance_value","Tb₁","13331",,"0",NULL
+"13569","balance_value","Tbᵣ","13331",,"0",NULL
+"13568","balance_value","Tbₖ","13331",,"0",NULL
+"13567","balance_value","Abgen","13331",,"0",NULL
+"13566","balance_value","Ab₅","13331",,"0",NULL
+"13565","balance_value","Ab₄","13331",,"0",NULL
+"13564","balance_value","Ab₃","13331",,"0",NULL
+"13563","balance_value","Ab₂","13331",,"0",NULL
+"13562","balance_value","Ab₁","13331",,"0",NULL
+"13561","balance_value","Abᵣ","13331",,"0",NULL
+"13560","balance_value","Abₖ","13331",,"0",NULL
+"13559","balance_value","Sugen","13331",,"0",NULL
+"13558","balance_value","Su₅","13331",,"0",NULL
+"13557","balance_value","Su₄","13331",,"0",NULL
+"13556","balance_value","Su₃","13331",,"0",NULL
+"13555","balance_value","Su₂","13331",,"0",NULL
+"13554","balance_value","Su₁","13331",,"0",NULL
+"13553","balance_value","Suᵣ","13331",,"0",NULL
+"13552","balance_value","Suₖ","13331",,"0",NULL
+"13551","balance_value","Cagen","13331",,"0",NULL
+"13550","balance_value","Ca₄","13331",,"0",NULL
+"13549","balance_value","Ca₃","13331",,"0",NULL
+"13548","balance_value","Ca₂","13331",,"0",NULL
+"13547","balance_value","Ca₁","13331",,"0",NULL
+"13546","balance_value","Caᵣ","13331",,"0",NULL
+"13545","balance_value","Šgen","13331",,"0",NULL
+"13544","balance_value","Š₅","13331",,"0",NULL
+"13543","balance_value","Š₄","13331",,"0",NULL
+"13542","balance_value","Š₃","13331",,"0",NULL
+"13541","balance_value","Š₂","13331",,"0",NULL
+"13540","balance_value","Š₁","13331",,"0",NULL
+"13539","balance_value","Šᵣ","13331",,"0",NULL
+"13538","balance_value","Pe₄","13331",,"0",NULL
+"13537","balance_value","Pe₃","13331",,"0",NULL
+"13536","balance_value","Pe₂","13331",,"0",NULL
+"13535","balance_value","Pe₁","13331",,"0",NULL
+"13534","balance_value","Peᵣ","13331",,"0",NULL
+"13533","balance_value","Peₖ","13331",,"0",NULL
+"13532","balance_value","Ma₄","13331",,"0",NULL
+"13531","balance_value","Ma₃","13331",,"0",NULL
+"13530","balance_value","Ma₂","13331",,"0",NULL
+"13529","balance_value","Ma₁","13331",,"0",NULL
+"13528","balance_value","Maᵣ","13331",,"0",NULL
+"13527","balance_value","Maₖ","13331",,"0",NULL
+"13526","balance_value","Lgen","13331",,"0",NULL
+"13525","balance_value","L₅","13331",,"0",NULL
+"13524","balance_value","L₄","13331",,"0",NULL
+"13523","balance_value","L₃","13331",,"0",NULL
+"13522","balance_value","L₂","13331",,"0",NULL
+"13521","balance_value","L₁","13331",,"0",NULL
+"13520","balance_value","Lᵣ","13331",,"0",NULL
+"13519","balance_value","Kgen","13331",,"0",NULL
+"13518","balance_value","K₅ - lys.","13331",,"0",NULL
+"13517","balance_value","K₅ - šup.","13331",,"0",NULL
+"13516","balance_value","K₄ - lys.","13331",,"0",NULL
+"13515","balance_value","K₄ - šup.","13331",,"0",NULL
+"13514","balance_value","K₃ - lys.","13331",,"0",NULL
+"13513","balance_value","K₃ - šup.","13331",,"0",NULL
+"13512","balance_value","Kₖ - lys.","13331",,"0",NULL
+"13511","balance_value","Kₖ - šup.","13331",,"0",NULL
+"13510","balance_value","Kᵣ - lys.","13331",,"0",NULL
+"13509","balance_value","Kᵣ - šup.","13331",,"0",NULL
+"13508","balance_value","K₂ - lys.","13331",,"0",NULL
+"13507","balance_value","K₂ - šup.","13331",,"0",NULL
+"13506","balance_value","K₁ - lys.","13331",,"0",NULL
+"13505","balance_value","K₁ - šup.","13331",,"0",NULL
+"13504","balance_value","Husice nilská","13326",,"0",NULL
+"13503","balance_value","Husa","13326",,"0",NULL
+"13502","balance_value","Kachna - polodivoká","13326",,"0",NULL
+"13501","balance_value","Kachna pižmová","13326",,"0",NULL
+"13500","balance_value","Kachna pekingská","13326",,"0",NULL
+"13499","balance_value","Husa domácí","13326",,"0",NULL
+"13498","balance_value","Okgen","13318",,"0",NULL
+"13497","balance_value","Ok₄","13318",,"0",NULL
+"13496","balance_value","Ok₃","13318",,"0",NULL
+"13495","balance_value","Ok₂","13318",,"0",NULL
+"13494","balance_value","Ok₁","13318",,"0",NULL
+"13493","balance_value","Okᵣ","13318",,"0",NULL
+"13492","balance_value","Okjo/0","13318",,"0",NULL
+"13491","balance_value","karas stříbřitý","13318",,"0",NULL
+"13490","balance_value","bíla ryba","13318",,"0",NULL
+"13489","balance_value","Tpgen","13318",,"0",NULL
+"13488","balance_value","Tp₅","13318",,"0",NULL
+"13487","balance_value","Tp₄","13318",,"0",NULL
+"13486","balance_value","Tp₃","13318",,"0",NULL
+"13485","balance_value","Tp₂","13318",,"0",NULL
+"13484","balance_value","Tp₁","13318",,"0",NULL
+"13483","balance_value","Tpᵣ","13318",,"0",NULL
+"13482","balance_value","Tpₖ","13318",,"0",NULL
+"13481","balance_value","Tp₀","13318",,"0",NULL
+"13480","balance_value","Tbgen","13318",,"0",NULL
+"13479","balance_value","Tb₅","13318",,"0",NULL
+"13478","balance_value","Tb₄","13318",,"0",NULL
+"13477","balance_value","Tb₃","13318",,"0",NULL
+"13476","balance_value","Tb₂","13318",,"0",NULL
+"13475","balance_value","Tb₁","13318",,"0",NULL
+"13474","balance_value","Tbᵣ","13318",,"0",NULL
+"13473","balance_value","Tbₖ","13318",,"0",NULL
+"13472","balance_value","Tb₀","13318",,"0",NULL
+"13471","balance_value","Abgen","13318",,"0",NULL
+"13470","balance_value","Ab₅","13318",,"0",NULL
+"13469","balance_value","Ab₄","13318",,"0",NULL
+"13468","balance_value","Ab₃","13318",,"0",NULL
+"13467","balance_value","Ab₂","13318",,"0",NULL
+"13466","balance_value","Ab₁","13318",,"0",NULL
+"13465","balance_value","Abᵣ","13318",,"0",NULL
+"13464","balance_value","Abₖ","13318",,"0",NULL
+"13463","balance_value","Ab₀","13318",,"0",NULL
+"13462","balance_value","Sugen","13318",,"0",NULL
+"13461","balance_value","Su₅","13318",,"0",NULL
+"13460","balance_value","Su₄","13318",,"0",NULL
+"13459","balance_value","Su₃","13318",,"0",NULL
+"13458","balance_value","Su₂","13318",,"0",NULL
+"13457","balance_value","Su₁","13318",,"0",NULL
+"13456","balance_value","Suᵣ","13318",,"0",NULL
+"13455","balance_value","Suₖ","13318",,"0",NULL
+"13454","balance_value","Su₀","13318",,"0",NULL
+"13453","balance_value","Cagen","13318",,"0",NULL
+"13452","balance_value","Ca₄","13318",,"0",NULL
+"13451","balance_value","Ca₃","13318",,"0",NULL
+"13450","balance_value","Ca₂","13318",,"0",NULL
+"13449","balance_value","Ca₁","13318",,"0",NULL
+"13448","balance_value","Caᵣ","13318",,"0",NULL
+"13447","balance_value","Cajo/0","13318",,"0",NULL
+"13446","balance_value","Šgen","13318",,"0",NULL
+"13445","balance_value","Š₅","13318",,"0",NULL
+"13444","balance_value","Š₄","13318",,"0",NULL
+"13443","balance_value","Š₃","13318",,"0",NULL
+"13442","balance_value","Š₂","13318",,"0",NULL
+"13441","balance_value","Š₁","13318",,"0",NULL
+"13440","balance_value","Šᵣ","13318",,"0",NULL
+"13439","balance_value","Š₀","13318",,"0",NULL
+"13438","balance_value","Pe₄","13318",,"0",NULL
+"13437","balance_value","Pe₃","13318",,"0",NULL
+"13436","balance_value","Pe₂","13318",,"0",NULL
+"13435","balance_value","Pe₁","13318",,"0",NULL
+"13434","balance_value","Peᵣ","13318",,"0",NULL
+"13433","balance_value","Peₖ","13318",,"0",NULL
+"13432","balance_value","Pe₀","13318",,"0",NULL
+"13431","balance_value","Ma₄","13318",,"0",NULL
+"13430","balance_value","Ma₃","13318",,"0",NULL
+"13429","balance_value","Ma₂","13318",,"0",NULL
+"13428","balance_value","Ma₁","13318",,"0",NULL
+"13427","balance_value","Maᵣ","13318",,"0",NULL
+"13426","balance_value","Maₖ","13318",,"0",NULL
+"13425","balance_value","Ma₀","13318",,"0",NULL
+"13424","balance_value","Lgen","13318",,"0",NULL
+"13423","balance_value","L₅","13318",,"0",NULL
+"13422","balance_value","L₄","13318",,"0",NULL
+"13421","balance_value","L₃","13318",,"0",NULL
+"13420","balance_value","L₂","13318",,"0",NULL
+"13419","balance_value","L₁","13318",,"0",NULL
+"13418","balance_value","Lᵣ","13318",,"0",NULL
+"13417","balance_value","L₀","13318",,"0",NULL
+"13416","balance_value","Kgen","13318",,"0",NULL
+"13415","balance_value","K₅ - lys.","13318",,"0",NULL
+"13414","balance_value","K₅ - šup.","13318",,"0",NULL
+"13413","balance_value","K₄ - lys.","13318",,"0",NULL
+"13412","balance_value","K₄ - šup.","13318",,"0",NULL
+"13411","balance_value","K₃ - lys.","13318",,"0",NULL
+"13410","balance_value","K₃ - šup.","13318",,"0",NULL
+"13409","balance_value","Kₖ - lys.","13318",,"0",NULL
+"13408","balance_value","Kₖ - šup.","13318",,"0",NULL
+"13407","balance_value","Kᵣ - lys.","13318",,"0",NULL
+"13406","balance_value","Kᵣ - šup.","13318",,"0",NULL
+"13405","balance_value","K₀ - lys.","13318",,"0",NULL
+"13404","balance_value","K₀ - šup.","13318",,"0",NULL
+"13403","balance_value","K₂ - lys.","13318",,"0",NULL
+"13402","balance_value","K₂ - šup.","13318",,"0",NULL
+"13401","balance_value","K₁ - lys.","13318",,"0",NULL
+"13400","balance_value","K₁ - šup.","13318",,"0",NULL
+"13399","balance_value","seno","13313",,"0",NULL
+"13398","balance_value","kompost","13313",,"0",NULL
+"13397","balance_value","tráva (čerstvá hmota)","13313",,"0",NULL
+"13396","balance_value","sláma","13313",,"0",NULL
+"13395","balance_value","drůbeží kejda","13313",,"0",NULL
+"13394","balance_value","digestát z bioplynky","13313",,"0",NULL
+"13393","balance_value","ovčí/kozí hnůj","13313",,"0",NULL
+"13392","balance_value","močůvka","13313",,"0",NULL
+"13391","balance_value","kejda","13313",,"0",NULL
+"13390","balance_value","drůbeží trus","13313",,"0",NULL
+"13389","balance_value","prasečí hnůj","13313",,"0",NULL
+"13388","balance_value","koňský hnůj","13313",,"0",NULL
+"13387","balance_value","chlévská mrva (skot)","13313",,"0",NULL
+"13386","balance_value","krmná mouka","13308",,"0",NULL
+"13385","balance_value","pekárenský odpad","13308",,"0",NULL
+"13384","balance_value","krmné těstoviny","13308",,"0",NULL
+"13383","balance_value","čočka","13308",,"0",NULL
+"13382","balance_value","lupina","13308",,"0",NULL
+"13381","balance_value","hrach","13308",,"0",NULL
+"13380","balance_value","řepka","13308",,"0",NULL
+"13379","balance_value","oves","13308",,"0",NULL
+"13378","balance_value","KP2","13308",,"0",NULL
+"13377","balance_value","KP1","13308",,"0",NULL
+"13376","balance_value","kukuřice","13308",,"0",NULL
+"13375","balance_value","žito","13308",,"0",NULL
+"13374","balance_value","ječmen","13308",,"0",NULL
+"13373","balance_value","triticale","13308",,"0",NULL
+"13372","balance_value","pšenice","13308",,"0",NULL

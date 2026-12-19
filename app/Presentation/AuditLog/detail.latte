@@ -1,0 +1,165 @@
+{block content}
+<div class="container-fluid">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<div class="d-flex align-items-center gap-2">
+			<a n:href="default" class="btn btn-sm btn-outline-secondary">
+				<i class="fa-solid fa-arrow-left me-1"></i>Zpět na přehled
+			</a>
+			<h1 n:block="title" class="h2 mb-0">
+				Detail auditního záznamu #{$log->id}
+			</h1>
+		</div>
+	</div>
+
+	<div class="card border border-light-subtle shadow-sm mb-4">
+		<div class="card-body">
+			{* Metadata *}
+			<div class="row g-3 p-3 bg-light rounded border mb-4">
+				<div class="col-sm-6 col-md-3">
+					<span class="fs-8 text-muted d-block">Akce:</span>
+					{if $log->action === 'INSERT'}
+						<span class="badge bg-success">INSERT (Vložení)</span>
+					{elseif $log->action === 'UPDATE'}
+						<span class="badge bg-primary">UPDATE (Změna)</span>
+					{elseif $log->action === 'DELETE'}
+						<span class="badge bg-danger">DELETE (Smazání)</span>
+					{else}
+						<span class="badge bg-secondary">{$log->action}</span>
+					{/if}
+				</div>
+				<div class="col-sm-6 col-md-3">
+					<span class="fs-8 text-muted d-block">Typ záznamu:</span>
+					<strong class="fs-8">{$tableLabels[$log->entity_table] ?? $log->entity_table}</strong>
+					<span n:if="$log->entity_id" class="badge bg-light text-dark border ms-1">#{$log->entity_id}</span>
+				</div>
+				<div class="col-sm-6 col-md-3">
+					<span class="fs-8 text-muted d-block">Uživatel:</span>
+					<strong class="fs-8">{$log->user_name ?? 'Systém'}</strong>
+					<span n:if="$log->user_email" class="text-muted fs-9 d-block">{$log->user_email}</span>
+				</div>
+				<div class="col-sm-6 col-md-3">
+					<span class="fs-8 text-muted d-block">Datum a čas:</span>
+					<span class="fs-8">{$log->created_at|date:'j. n. Y H:i:s'}</span>
+					<span class="text-muted fs-9 d-block">IP: {$log->ip_address ?? '-'}</span>
+				</div>
+			</div>
+
+			{* Záložky pro porovnání vs surový JSON *}
+			<ul class="nav nav-tabs mb-3" id="diffTabs" role="tablist">
+				<li class="nav-item" role="presentation">
+					<button class="nav-link active" id="table-tab" data-bs-toggle="tab" data-bs-target="#table-tab-pane" type="button" role="tab" aria-controls="table-tab-pane" aria-selected="true">
+						<i class="fa-solid fa-table-columns me-1"></i> Porovnání hodnot
+					</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link" id="json-tab" data-bs-toggle="tab" data-bs-target="#json-tab-pane" type="button" role="tab" aria-controls="json-tab-pane" aria-selected="false">
+						<i class="fa-solid fa-code me-1"></i> Surový JSON
+					</button>
+				</li>
+			</ul>
+
+			<div class="tab-content" id="diffTabsContent">
+				{* Tab 1: Vizuální diff tabulka *}
+				<div class="tab-pane fade show active" id="table-tab-pane" role="tabpanel" aria-labelledby="table-tab" tabindex="0">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<span class="fs-8 text-muted">Celkem sledovaných atributů: {count($diff)}</span>
+						<div class="form-check form-switch mb-0">
+							<input class="form-check-input" type="checkbox" id="toggleOnlyChanged">
+							<label class="form-check-label fs-8" for="toggleOnlyChanged">Zobrazit pouze změněné hodnoty</label>
+						</div>
+					</div>
+
+					<div class="table-responsive border rounded">
+						<table class="table table-sm table-bordered align-middle mb-0 fs-8" id="diffTable">
+							<thead class="table-light">
+								<tr>
+									<th style="width: 220px;">Atribut / Pole</th>
+									<th style="width: 100px;" class="text-center">Stav</th>
+									<th style="width: 40%;">Původní hodnota (stará)</th>
+									<th style="width: 40%;">Nová hodnota</th>
+								</tr>
+							</thead>
+							<tbody>
+								{foreach $diff as $row}
+									<tr class="{if $row['is_changed']}diff-changed table-warning{else}diff-unchanged{/if}">
+										<td class="fw-bold font-monospace">{$row['key']}</td>
+										<td class="text-center">
+											{if $row['status'] === 'modified'}
+												<span class="badge bg-warning text-dark">Změněno</span>
+											{elseif $row['status'] === 'added'}
+												<span class="badge bg-success">Přidáno</span>
+											{elseif $row['status'] === 'removed'}
+												<span class="badge bg-danger">Odstraněno</span>
+											{else}
+												<span class="badge bg-light text-muted border">Beze změny</span>
+											{/if}
+										</td>
+										<td class="font-monospace text-break bg-light-subtle">
+											{if $row['has_old']}
+												{if is_array($row['old'])}
+													<pre class="mb-0 fs-9">{json_encode($row['old'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}</pre>
+												{elseif $row['old'] === null}
+													<em class="text-muted">null</em>
+												{elseif $row['old'] === ''}
+													<em class="text-muted">prázdný řetězec</em>
+												{else}
+													{$row['old']}
+												{/if}
+											{else}
+												<span class="text-muted">&mdash;</span>
+											{/if}
+										</td>
+										<td class="font-monospace text-break bg-light-subtle">
+											{if $row['has_new']}
+												{if is_array($row['new'])}
+													<pre class="mb-0 fs-9">{json_encode($row['new'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}</pre>
+												{elseif $row['new'] === null}
+													<em class="text-muted">null</em>
+												{elseif $row['new'] === ''}
+													<em class="text-muted">prázdný řetězec</em>
+												{else}
+													{$row['new']}
+												{/if}
+											{else}
+												<span class="text-muted">&mdash;</span>
+											{/if}
+										</td>
+									</tr>
+								{/foreach}
+							</tbody>
+						</table>
+					</div>
+				</div>
+
+				{* Tab 2: Surový JSON *}
+				<div class="tab-pane fade" id="json-tab-pane" role="tabpanel" aria-labelledby="json-tab" tabindex="0">
+					<div class="row g-3">
+						<div class="col-md-6">
+							<label class="fs-8 fw-bold text-muted mb-1 d-block">Původní data (old_values):</label>
+							<pre class="bg-dark text-light p-3 rounded fs-9 overflow-auto" style="max-height: 450px;"><code>{if $log->old_values}{json_encode(json_decode($log->old_values), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}{else}null{/if}</code></pre>
+						</div>
+						<div class="col-md-6">
+							<label class="fs-8 fw-bold text-muted mb-1 d-block">Nová data (new_values):</label>
+							<pre class="bg-dark text-light p-3 rounded fs-9 overflow-auto" style="max-height: 450px;"><code>{if $log->new_values}{json_encode(json_decode($log->new_values), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)}{else}null{/if}</code></pre>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script n:syntax="off">
+$(function() {
+	$(document).on('change', '#toggleOnlyChanged', function() {
+		if ($(this).is(':checked')) {
+			$('#diffTable tr.diff-unchanged').hide();
+		} else {
+			$('#diffTable tr.diff-unchanged').show();
+		}
+	});
+});
+</script>
+{/block}

@@ -1,0 +1,22 @@
+# Nette a dočasné soubory
+/temp/
+/log/
+
+# Závislosti stažené Composerem a npm
+/vendor/
+/node_modules/
+
+# Lokální konfigurační soubory, které by neměly být ve verzování
+# (obsahují např. hesla k databázi)
+/config/local.neon
+
+# Soubory generované IDE
+.idea/
+.vscode/
+
+# Soubory operačního systému
+.DS_Store
+Thumbs.db
+
+/storage/
+/www/files/measurements/

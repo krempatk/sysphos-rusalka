@@ -1,0 +1,7 @@
+{**
+ * @param object $userInLoop The user data row from the loop.
+ *}
+
+{if $user->isAllowed('User', 'edit')}
+	<a n:href="edit $userInLoop->id" class="btn btn-sm btn-primary" title="Upravit"><i class="fa-solid fa-pencil"></i></a>
+{/if}

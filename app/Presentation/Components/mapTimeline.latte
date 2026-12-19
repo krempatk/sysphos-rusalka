@@ -1,0 +1,70 @@
+{var $prefix = ($isDetail ?? false) ? 'detail-' : ''}
+<!-- Skryté selektory pro podporu JS pipelines -->
+<div id="{$prefix}date-selector-wrapper" class="d-none">
+	<select id="{$prefix}date-year-select" class="d-none"><option value="">Rok</option></select>
+	<select id="{$prefix}date-month-select" class="d-none"><option value="">Měsíc</option></select>
+	<select id="{$prefix}date-day-select" class="d-none"><option value="">Den</option></select>
+</div>
+<!-- Eutrofizace (Chl-a) Timeline Widget -->
+<div id="{$prefix}map-timeline-widget" class="position-absolute bottom-0 start-50 translate-middle-x z-3 mb-3 d-none chl-timeline-container">
+	<div class="shadow-sm border bg-white bg-opacity-95 backdrop-blur px-3 py-2 rounded-3 chl-timeline-card">
+		<div class="d-flex align-items-center justify-content-between gap-2 mb-1 flex-nowrap chl-timeline-controls">
+			<div class="d-flex align-items-center gap-1">
+				<button type="button" id="{$prefix}timeline-close-btn" class="btn btn-xs p-0 me-1" title="Zavřít eutrofizaci">
+					<i class="fa-solid fa-xmark"></i>
+				</button>
+				<span class="badge bg-light text-dark border d-flex align-items-center gap-1 fs-9 py-1 px-2 me-1" title="Eutrofizace vody (Chl-a)">
+					<i id="{$prefix}timeline-eutro-icon" class="fa-solid fa-droplet text-success" style="min-width: 15px;"></i><span class="d-none d-sm-inline fw-semibold">Eutrofizace</span>
+				</span>
+				<select id="{$prefix}timeline-year-select" class="form-select form-select-sm py-0 px-2 fs-8 font-monospace fw-semibold" style="width: auto; min-width: 70px; height: 25px;">
+					<option value="">Rok</option>
+				</select>
+			</div>
+			
+			<div class="d-flex align-items-center gap-1">
+				<button type="button" id="{$prefix}timeline-prev-btn" class="btn btn-xs btn-light border py-0 px-2 fs-8" title="Předchozí datum" disabled style="height: 25px;">
+					<i class="fa-solid fa-chevron-left"></i>
+				</button>
+				<button type="button" id="{$prefix}timeline-play-btn" class="btn btn-xs btn-outline-success py-0 px-2 fs-8 d-flex align-items-center" title="Spustit přehrávání (Time-lapse)" style="width: 27px;height: 25px;">
+					<i class="fa-solid fa-play"></i>
+				</button>
+				<button type="button" id="{$prefix}timeline-next-btn" class="btn btn-xs btn-light border py-0 px-2 fs-8" title="Následující datum" disabled style="height: 25px;">
+					<i class="fa-solid fa-chevron-right"></i>
+				</button>
+			</div>
+
+			<div class="d-flex align-items-center gap-1">
+				<!-- Přepínání Vrstva / Body (pouze ikony) -->
+				<div class="btn-group btn-group-xs" role="group" aria-label="Zobrazení">
+					<button type="button" class="btn btn-xs btn-green py-0 px-2 fs-9 active timeline-viz-btn" data-viz="interpolation" title="Interpolovaná vrstva v mapě" style="height: 25px;">
+						<i class="fa-solid fa-layer-group"></i>
+					</button>
+					<button type="button" class="btn btn-xs btn-outline-green py-0 px-2 fs-9 timeline-viz-btn" data-viz="points" title="Bodová měření v mapě" style="height: 25px;">
+						<i class="fa-solid fa-circle-dot"></i>
+					</button>
+				</div>
+
+				<span id="{$prefix}timeline-date-badge" class="badge bg-green text-white fs-8 py-1 px-2 font-monospace">--.--.----</span>
+				<button type="button" id="{$prefix}timeline-toggle-minimize" class="btn btn-xs btn-link text-secondary p-0 ms-1" title="Minimalizovat lištu">
+					<i class="fa-solid fa-chevron-down"></i>
+				</button>
+			</div>
+		</div>
+
+		<div class="chl-timeline-track-container position-relative pt-1 pb-0">
+			<div id="{$prefix}timeline-ticks-container" class="chl-timeline-ticks position-absolute top-50 start-0 w-100 translate-middle-y pointer-events-none">
+			</div>
+			<input type="range" class="form-range chl-timeline-slider" id="{$prefix}timeline-slider" min="0" max="0" value="0" step="1">
+		</div>
+		<div id="{$prefix}timeline-months-container" class="chl-timeline-months position-relative mt-1">
+		</div>
+	</div>
+
+	<div id="{$prefix}timeline-minimized-pill" class="shadow-sm border bg-white bg-opacity-95 backdrop-blur px-3 py-1 rounded-3 d-none cursor-pointer chl-timeline-pill">
+		<div class="d-flex align-items-center gap-2">
+			<i class="fa-solid fa-droplet text-green fs-8"></i>
+			<span id="{$prefix}timeline-minimized-date" class="fs-8 fw-bold font-monospace">--.--.----</span>
+			<i class="fa-solid fa-chevron-up text-muted fs-8"></i>
+		</div>
+	</div>
+</div>

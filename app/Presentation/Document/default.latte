@@ -1,0 +1,227 @@
+{block content}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 n:block="title" class="h2 mb-0">Dokumenty</h1>
+    <div class="d-flex gap-2 align-items-center">
+        <span n:snippet="filterButton">
+            {var $activeFilterCount = count(array_filter($filter))}
+            <button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat dokumenty">
+                <i class="fa-solid fa-filter me-1"></i> Filtrovat
+                <span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+            </button>
+        </span>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-light-green dropdown-toggle" type="button" id="columnsDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt sloupce">
+                <i class="fa-solid fa-table-columns me-1"></i> Sloupce
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-2 mh-400p nw-250p overflow-auto" aria-labelledby="columnsDropdown" id="columns-menu" data-url="{link saveColumnPreferences!}">
+                <div n:snippet="columnsMenuItems">
+                    <div n:foreach="$allColumns as $column => $label" class="form-check py-1">
+                        {var $isChecked = isset($visibleColumns) && is_array($visibleColumns) && in_array($column, $visibleColumns)}
+                        <input class="form-check-input" type="checkbox" value="{$column}" id="col-check-{$column}" n:attr="checked => $isChecked">
+                        <label class="form-check-label user-select-none fs-8" for="col-check-{$column}">{$label}</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+    <div n:snippet="filterFormWrapper">
+        <div class="py-2 mb-3">
+            <form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+                <div class="row g-3 align-items-end">
+                    <div n:foreach="$filterConfig as $name => $config" class="col-md-auto">
+                        <label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+                        {if isset($config['type']) && $config['type'] === 'select'}
+                            {var $items = $config['items'] ?? $config['options'] ?? []}
+                            <select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" multiple data-placeholder="{$config['label']}">
+                                <option value=""></option>
+                                <option n:foreach="$items as $key => $itemVal" value="{$key}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$key, array_map('strval', $filter[$name])) : (string)$filter[$name] === (string)$key)">{$itemVal}</option>
+                            </select>
+                        {elseif isset($config['type']) && $config['type'] === 'datetime-local'}
+                            {var $rawValue = $filter[$name] ?? ''}
+                            {var $value = $rawValue}
+                            {if $rawValue}
+                                {try}
+                                    {$value = Nette\Utils\DateTime::from($rawValue)->format('Y-m-d\TH:i')}
+                                {/try}
+                            {/if}
+                            <input type="datetime-local" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$value}">
+                        {else}
+                            <input type="{$config['type'] ?? 'text'}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+                        {/if}
+                    </div>
+
+                    <div class="col-md-auto">
+                        <a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr"><i class="fa-solid fa-xmark me-1"></i>Resetovat</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div n:snippet="list" class="ajax-list">
+    <div class="contextual-actions text-primary-emphasis mb-3" style="display: none;">
+        <div class="bg-light-green p-2 px-3 rounded-3 border border-white d-flex align-items-center justify-content-between">
+            <strong id="selection-counter" class="text-green fw-bold fs-7"></strong>
+            {if $user->isAllowed('Document', 'delete')}
+                <button id="bulk-delete-btn" class="btn btn-sm btn-danger py-1 px-2 fs-8" title="Smazat vybrané" data-href="{link bulkDelete!}">
+                    <i class="fa-solid fa-trash me-1"></i> Odstranit vybrané
+                </button>
+            {/if}
+        </div>
+    </div>
+
+    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+        <div class="card-body p-2 px-3">
+            <div class="table-responsive mb-0">
+                <table class="table align-middle mb-0 fs-8 list-view-table">
+                    <thead class="border-bottom border-light">
+                        <tr>
+                            <th class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllDocuments" title="Vybrat vše"></th>
+                            <th n:foreach="$visibleColumns as $column" n:if="isset($allColumns[$column])" class="py-3 fs-8 text-uppercase fw-bold text-muted">
+                                {var $label = $allColumns[$column]}
+                                {if $presenter->getComponent('sortingControl', false)?->getComponent($column, false)}
+                                    {var $componentName = 'sortingControl-' . $column}
+                                    {control $componentName, $label}
+                                {else}
+                                    {$label}
+                                {/if}
+                            </th>
+                            <th class="py-3 pe-3 text-end" style="width: 90px;"><span class="fs-8 text-uppercase fw-bold text-muted">Akce</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <n:snippet name="items" data-append="true">
+                            <tr n:foreach="$documents as $doc" data-href="{link download!, documentId => $doc->id, inline => true}" data-target="_blank" style="cursor: pointer;">
+                                <td class="ps-3"><input type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="documentIds[]" value="{$doc->id}"></td>
+                                <td n:foreach="$visibleColumns as $column">
+                                    {if $column === 'pond_name'}
+                                        {if $doc->pond_name}
+                                            <a n:href="Pond:show, id => $doc->parent_id" class="text-decoration-none text-dark fw-semibold hover-primary">
+                                                {$doc->pond_name}
+                                            </a>
+                                        {else}
+                                            <span class="text-muted">-</span>
+                                        {/if}
+                                    {elseif $column === 'document_type_name'}
+                                        {if $doc->document_type_name}
+                                            <span class="badge bg-light-green text-dark border border-white fw-normal fs-8">{$doc->document_type_name}</span>
+                                        {else}
+                                            <span class="text-muted">-</span>
+                                        {/if}
+                                    {elseif $column === 'original_filename'}
+                                        {var $ext = strtolower(pathinfo($doc->original_filename, PATHINFO_EXTENSION))}
+                                        <div class="d-flex align-items-center text-truncate">
+                                            {if $ext === 'pdf'}
+                                                <i class="fa-regular fa-file-pdf text-danger fs-5 me-2 flex-shrink-0"></i>
+                                            {elseif in_array($ext, ['xls', 'xlsx', 'csv'])}
+                                                <i class="fa-regular fa-file-excel text-green fs-5 me-2 flex-shrink-0"></i>
+                                            {elseif in_array($ext, ['doc', 'docx'])}
+                                                <i class="fa-regular fa-file-word text-primary fs-5 me-2 flex-shrink-0"></i>
+                                            {elseif in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])}
+                                                <i class="fa-regular fa-file-image text-warning fs-5 me-2 flex-shrink-0"></i>
+                                            {else}
+                                                <i class="fa-regular fa-file-lines text-secondary fs-5 me-2 flex-shrink-0"></i>
+                                            {/if}
+                                            <span class="fw-bold text-dark text-truncate" title="{$doc->original_filename}">{$doc->original_filename}</span>
+                                        </div>
+                                    {elseif $column === 'file_size'}
+                                        {var $size = $doc->file_size}
+                                        <span class="badge bg-white text-muted border fs-9 fw-normal">
+                                            {if $size > 1048576}
+                                                {=number_format($size / 1048576, 1, ',', ' ')} MB
+                                            {elseif $size > 1024}
+                                                {=number_format($size / 1024, 1, ',', ' ')} KB
+                                            {else}
+                                                {$size} B
+                                            {/if}
+                                        </span>
+                                    {elseif $column === 'created_at'}
+                                        <span class="text-muted fs-8"><i class="fa-regular fa-clock me-1"></i>{$doc->created_at|date:'d. m. Y H:i'}</span>
+                                    {else}
+                                        {$doc[$column]}
+                                    {/if}
+                                </td>
+                                <td class="pe-3 text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="{link download!, documentId => $doc->id, inline => true}" target="_blank" class="btn btn-sm btn-light-green py-1 px-2 fs-8" title="Otevřít v nové záložce">
+                                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                        </a>
+                                        <a href="{link download!, documentId => $doc->id, inline => false}" class="btn btn-sm btn-light-green py-1 px-2 fs-8" title="Stáhnout do počítače">
+                                            <i class="fa-solid fa-download"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </n:snippet>
+                        <tr n:if="!$documents">
+                            <td colspan="{count($visibleColumns) + 2}" class="text-center p-4 text-muted">Nebyly nalezeny žádné dokumenty.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="fs-7 text-muted">
+            {var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+            {var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+            {if $paginator->itemCount > 0}
+                Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+            {else}
+                Žádné položky
+            {/if}
+        </div>
+        {control paginator}
+        {control itemsPerPageControl}
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script>
+$(function () {
+    initializeListView({
+        containerSelector: '.ajax-list',
+        tableSelector: '.list-view-table',
+        checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllDocuments',
+        contextualActionsSelector: '.contextual-actions',
+        selectionCounterSelector: '#selection-counter',
+        selectionLabel: {
+            one: 'dokument vybrán',
+            few: 'dokumenty vybrány',
+            many: 'dokumentů vybráno'
+        },
+        bulkActions: [
+            {
+                buttonSelector: '#bulk-delete-btn',
+                confirmationMessage: 'Opravdu chcete smazat vybrané dokumenty?',
+                dataKey: 'documentIds'
+            }
+        ]
+    });
+
+
+    if (document.getElementById('columns-menu')) {
+        $('#columns-menu input[type="checkbox"]').on('change', function() {
+            const selectedColumns = $('#columns-menu input[type="checkbox"]:checked').map(function() {
+                return this.value
+            }).get();
+            $.nette.ajax({
+                url: $('#columns-menu').data('url'),
+                data: {
+                    columns: selectedColumns
+                }
+            });
+        });
+    }
+});
+</script>
+{/block}

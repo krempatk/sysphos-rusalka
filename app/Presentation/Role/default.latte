@@ -1,0 +1,141 @@
+{block content}
+<div class="container-fluid">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<h1 n:block="title" class="h2 mb-0">Role</h1>
+		<div class="d-flex gap-2 align-items-center">
+			<span n:snippet="filterButton">
+				{var $activeFilterCount = count(array_filter($filter))}
+				<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat role">
+					<i class="fa-solid fa-filter me-1"></i> Filtrovat
+					<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+				</button>
+			</span>
+			<a n:href="exportXlsx!" class="btn btn-sm btn-light-green" title="Exportovat přehled rolí a oprávnění do Excelu">
+				<i class="fa-solid fa-file-excel me-1"></i> Export Excel
+			</a>
+			{if $user->isAllowed('Role', 'add')}
+				<a n:href="add" class="btn btn-sm btn-green">
+					<i class="fa-solid fa-plus me-1"></i> Přidat
+				</a>
+			{/if}
+		</div>
+	</div>
+
+	<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+		<div class="py-2 mb-3">
+			<form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+				<div class="row g-3 align-items-end">
+					<div n:foreach="$filterConfig as $name => $config" class="col-md-auto">
+						<label for="filter-{$name}" class="form-label">{$config['label']}</label>
+						{if isset($config['type']) && $config['type'] === 'select'}
+							{var $items = $config['items'] ?? $config['options'] ?? []}
+							<select name="{$name}" id="filter-{$name}" class="form-select form-select-sm">
+								<option value="">- Vše -</option>
+								<option n:foreach="$items as $key => $itemVal" value="{$key}" n:attr="selected => isset($filter[$name]) && (string)$filter[$name] === (string)$key">{$itemVal}</option>
+							</select>
+						{elseif isset($config['type']) && $config['type'] === 'datetime-local'}
+							{var $rawValue = $filter[$name] ?? ''}
+							{var $value = $rawValue}
+							{if $rawValue}
+								{try}
+									{$value = Nette\Utils\DateTime::from($rawValue)->format('Y-m-d\TH:i')}
+								{/try}
+							{/if}
+							<input type="datetime-local" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$value}">
+						{else}
+							<input type="{$config['type'] ?? 'text'}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+						{/if}
+					</div>
+
+					<div class="col-md-auto">
+						<a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr"><i class="fa-solid fa-xmark"></i></a>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div n:snippet="list" class="ajax-list">
+		<div class="contextual-actions text-primary-emphasis mb-3">
+			<strong id="selection-counter"></strong>
+			{if $user->isAllowed('Role', 'delete')}
+				<div class="ms-auto">
+					<button id="bulk-delete-btn" class="btn btn-sm btn-danger" title="Smazat vybrané" data-href="{link bulkDelete!}">
+						<i class="fa-solid fa-trash"></i> Odstranit
+					</button>
+				</div>
+			{/if}
+		</div>
+
+		<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+			<div class="card-body p-2 px-3">
+				<div class="table-responsive mb-0">
+					<table class="table align-middle mb-0 fs-8 list-view-table">
+						<thead class="border-bottom border-light">
+							<tr>
+								<th class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllRoles" title="Vybrat vše"></th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-id, 'ID'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-name, 'Název'}</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr n:foreach="$roles as $role" {if $user->isAllowed('Role', 'edit')}data-href="{link edit $role->id}" style="cursor: pointer;"{/if}>
+								<td class="ps-3"><input type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="roleIds[]" value="{$role->id}"></td>
+								<td class="px-3"><span class="text-muted fs-8">{$role->id}</span></td>
+								<td class="px-3"><span class="fw-bold text-dark fs-7">{$role->name}</span></td>
+							</tr>
+							<tr n:if="!$roles">
+								<td colspan="3" class="text-center p-4 text-muted">Nebyly nalezeny žádné role.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+		<div class="d-flex justify-content-between align-items-center mt-4">
+			<div class="fs-7 text-muted">
+				{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+				{var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+				{if $paginator->itemCount > 0}
+					Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+				{else}
+					Žádné položky
+				{/if}
+			</div>
+			{control paginator}
+			{control itemsPerPageControl}
+		</div>
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script n:syntax="off">
+$(function () {
+    initializeListView({
+        containerSelector: '.ajax-list',
+        tableSelector: '.list-view-table',
+        checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllRoles',
+        contextualActionsSelector: '.contextual-actions',
+        selectionCounterSelector: '#selection-counter',
+        selectionLabel: {
+            one: 'role vybrána',
+            few: 'role vybrány',
+            many: 'rolí vybráno'
+        },
+        bulkActions: [
+            {
+                buttonSelector: '#bulk-delete-btn',
+                confirmationMessage: 'Opravdu chcete smazat vybrané role?',
+                dataKey: 'roleIds'
+            }
+        ]
+    });
+
+});
+</script>
+{/block}

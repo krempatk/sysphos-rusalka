@@ -1,0 +1,100 @@
+{block content}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            {* Snippet již není potřeba, formulář může být přímo zde *}
+            {form catalogForm, class => 'ajax'}
+                {* Hlavička s tlačítky *}
+                <div class="d-flex align-items-center mb-3">
+                    <a n:href="default" class="btn btn-sm btn-light-green me-2"><i class="fa-solid fa-arrow-left"></i></a>
+                    <h1 class="h2 mb-0" n:block="title">{if $presenter->getParameter('catalogId')}Upravit číselník{else}Přidat nový číselník{/if}</h1>
+                    {input send, class => 'btn btn-sm btn-green ms-auto'}
+                </div>
+
+                {* Tělo formuláře v kartě *}
+                <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+                    <div class="card-body p-4">
+                        <div class="form-floating mb-3">
+                            {input name, class => 'form-control'}
+                            {label name /}
+                        </div>
+                        <div class="form-floating mb-3">
+                            {input catalog_type, class => 'form-select'}
+                            {label catalog_type /}
+                        </div>
+                        <div id="{$form['parent_id']->getHtmlId()}-container">
+                            <div class="form-floating mb-3">
+                                {input parent_id, class => 'form-select'}
+                                {label parent_id /}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {/form}
+        </div>
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script>
+document.addEventListener('change', function (e) {
+    const typeSelect = e.target;
+    if (!typeSelect.matches('select[name="catalog_type"]')) {
+        return;
+    }
+
+    const form = typeSelect.form;
+    if (!form) {
+        return;
+    }
+
+    const parentSelect = form.querySelector('select[name="parent_id"]');
+    const url = new URL(form.action);
+    url.searchParams.set('do', 'updateParentSelect');
+    url.searchParams.set('catalogType', typeSelect.value);
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            // Vyčistíme staré options
+            parentSelect.innerHTML = '';
+
+            // Přidáme výchozí prázdnou možnost
+            const promptOption = document.createElement('option');
+            promptOption.value = '';
+            promptOption.textContent = '- Vyberte nadřazenou položku -';
+            parentSelect.appendChild(promptOption);
+
+            // Naplníme select novými daty
+            for (const [id, name] of Object.entries(data.parents)) {
+                const option = new Option(name, id);
+                parentSelect.add(option);
+            }
+        });
+});
+
+Nette.showFormErrors = function(form, errors) {  
+  // Odstranit staré chybové zprávy
+  form.querySelectorAll('.form-error').forEach(el => el.remove());
+  form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+
+  errors.forEach(function(error) {
+    if (!error.element) return;
+
+    // vytvoříme <div> pro chybovou hlášku
+    const errorEl = document.createElement('div');
+    errorEl.classList.add('form-error', 'text-danger', 'mt-1', 'small');
+    errorEl.textContent = error.message;
+
+    // vložíme ji až za daný input/select
+    error.element.insertAdjacentElement('afterend', errorEl);
+    error.element.classList.add('is-invalid');
+  });
+
+  if (errors.length > 0) {
+    console.warn('Form errors:', errors);
+  }
+};
+</script>
+{/block}

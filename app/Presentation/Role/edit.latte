@@ -1,0 +1,128 @@
+{block content}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            {form roleForm}
+            <div class="d-flex align-items-center mb-3">
+                <a n:href="default" class="btn btn-sm btn-light-green me-2"><i class="fa-solid fa-arrow-left"></i></a>
+                <h1 class="h2 mb-0" n:block="title">{if $presenter->getParameter('roleId')}Upravit roli{else}Přidat novou roli{/if}</h1>
+                {input send, class => 'btn btn-sm btn-green ms-auto'}
+            </div>
+
+            <ul class="error list-unstyled" n:if="$form->hasErrors()">
+                <li n:foreach="$form->getErrors() as $error" class="alert alert-danger py-2 fs-7">{$error}</li>
+            </ul>
+
+            {* Jednotná karta nastavení role *}
+            <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden mb-5">
+                <div class="card-body p-4">
+                    {* Název role a globální počítadlo *}
+                    <div class="row g-3 align-items-center mb-4">
+                        <div class="col-lg-8">
+                            <div class="form-floating">
+                                {input name, class => 'form-control', placeholder => 'Název role'}
+                                {label name /}
+                            </div>
+                        </div>
+                        <div class="col-lg-4 d-flex align-items-center justify-content-lg-end">
+                            <span class="badge bg-light text-dark border fs-7 py-2 px-3">
+                                <i class="fa-solid fa-shield-halved text-green me-1"></i>
+                                Aktivních oprávnění: <strong id="active-perm-counter" class="text-green">0</strong> / <span id="total-perm-counter">0</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    {* Datové rozsahy (Scopes) seskupené do 2 sloupců pod názvem *}
+                    <div class="border-top pt-3 mb-2">
+                        <div class="fs-8 fw-bold text-uppercase text-muted mb-3 d-flex align-items-center">
+                            <i class="fa-solid fa-sliders text-green me-2"></i> Působnost a datové rozsahy role
+                        </div>
+                        <div class="row g-3">
+                            {foreach $modulesConfig as $modKey => $module}
+                                {if !empty($module['policy_field']) && isset($form['access_policies'][$module['policy_field']])}
+                                    {var $policySelect = $form['access_policies'][$module['policy_field']]}
+                                    <div class="col-xl-6 col-12">
+                                        <div class="p-3 rounded-3 bg-light border border-light-subtle h-100">
+                                            <label for="{$policySelect->getHtmlId()}" class="form-label fs-8 fw-bold text-uppercase text-muted mb-2 d-flex align-items-center">
+                                                <i class="{$module['icon']} text-green me-2"></i> {$module['policy_label']}
+                                            </label>
+                                            {input $policySelect, class => 'form-select form-select-sm'}
+                                        </div>
+                                    </div>
+                                {/if}
+                            {/foreach}
+                        </div>
+                    </div>
+
+                    {* Modulární sekce oprávnění *}
+                    {foreach $modulesConfig as $modKey => $module}
+                        <div class="module-section border-top pt-4 mt-4" data-module="{$modKey}">
+                            {* Záhlaví modulu *}
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle bg-light-green p-2 me-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                        <i class="{$module['icon']} text-green fs-6"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="mb-0 fw-bold fs-6">{$module['title']}</h5>
+                                        <span class="fs-9 text-muted module-counter">0 aktivních</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {* Seznam skupin a oprávnění *}
+                            {foreach $module['groups'] as $group}
+                                <div n:if="!empty($group['title'])" class="text-uppercase fs-9 fw-bold text-muted border-bottom border-light pb-1 mb-2 {if !$iterator->first}mt-3{/if}">
+                                    {$group['title']}
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    {foreach $group['items'] as $permId => $item}
+                                        <div class="col-xl-4 col-md-6 col-12">
+                                            <div class="form-check form-switch p-2 ps-5 permission-switch-wrapper user-select-none">
+                                                <input n:name="permissions:$permId" class="form-check-input permission-switch fs-5 mt-1 me-2" role="switch" data-is-read="{$item['is_read'] ? '1' : '0'}">
+                                                <label n:name="permissions:$permId" class="form-check-label w-100 cursor-pointer">
+                                                    <div class="fw-semibold text-dark fs-7">{$item['label']}</div>
+                                                    <div class="text-muted fs-8 fw-normal">{$item['desc']}</div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    {/foreach}
+                                </div>
+                            {/foreach}
+                        </div>
+                    {/foreach}
+                </div>
+            </div>
+            {/form}
+        </div>
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script>
+$(function() {
+    function updateCounters() {
+        const total = $('.permission-switch').length;
+        const active = $('.permission-switch:checked').length;
+        $('#active-perm-counter').text(active);
+        $('#total-perm-counter').text(total);
+
+        // Aktualizace počítadla pro každou sekci modulu
+        $('.module-section').each(function() {
+            const modTotal = $(this).find('.permission-switch').length;
+            const modActive = $(this).find('.permission-switch:checked').length;
+            $(this).find('.module-counter').text(modActive + ' / ' + modTotal + ' aktivních');
+        });
+    }
+
+    // Změna checkboxu
+    $(document).on('change', '.permission-switch', function() {
+        updateCounters();
+    });
+
+    // Inicializace počítadel při načtení
+    updateCounters();
+});
+</script>
+{/block}

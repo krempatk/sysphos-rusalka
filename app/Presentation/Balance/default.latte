@@ -1,0 +1,694 @@
+{block content}
+<div class="d-flex mb-3 align-items-center">
+    <div class="d-flex gap-2 align-items-center">
+        <h1 n:block="title" class="h2 mb-0">Rybníkář</h1>
+        <select id="year-select" class="form-select form-select-sm w-auto" onchange="window.location.href = {link this, year => 9999, filter => null, page => 1}.replace('9999', this.value)">
+            {foreach array_combine(range(date('Y') - 5, date('Y')), range(date('Y') - 5, date('Y'))) as $y => $label}
+                <option value="{$y}" n:attr="selected => $y == $year">{$label}</option>
+            {/foreach}
+        </select>
+    </div>
+	<div class="d-flex align-items-center ms-auto gap-2">
+		<span n:snippet="filterButton">
+			{var $activeFilterCount = count(array_filter($filter))}
+			<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat">
+				<i class="fa-solid fa-filter me-1"></i> Filtrovat
+				<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+			</button>
+		</span>
+		<div n:if="!$isDrpView" class="dropdown">
+			<button class="btn btn-sm btn-light-green dropdown-toggle" type="button" id="columnsDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt sloupce">
+				<i class="fa-solid fa-table-columns me-1"></i> Sloupce
+			</button>
+			<div class="dropdown-menu dropdown-menu-end p-2 mh-400p nw-250p overflow-auto" aria-labelledby="columnsDropdown" id="columns-menu" data-url="{link saveColumnPreferences!}">
+				<div n:snippet="columnsMenuItems"> {* This snippet will be redrawn on column preference change *}
+					<div class="form-check py-1">
+						<input class="form-check-input" type="checkbox" value="pond_name" id="col-check-pond_name" n:attr="checked => in_array('pond_name', $visibleColumns)">
+						<label class="form-check-label user-select-none fs-8" for="col-check-pond_name">Rybník</label>
+					</div>
+					<hr class="dropdown-divider">
+					{foreach $selectableColumnsStructure['modules'] as $moduleKey => $moduleData}
+						<h6 class="dropdown-header">{$moduleData['info']->name}</h6>
+						{foreach $moduleData['groups'] as $groupKey => $groupData}
+							<div class="form-check ms-3 py-1">
+								{var $isChecked = in_array($groupKey, $visibleColumns)}
+								<input class="form-check-input" type="checkbox" value="{$groupKey}" id="col-check-{$groupKey}" n:attr="checked => $isChecked">
+								<label class="form-check-label user-select-none fs-8" for="col-check-{$groupKey}">{$groupData['info']->name}</label>
+							</div>
+						{/foreach}
+						{if !$iterator->last}
+							<hr class="dropdown-divider">
+						{/if}
+					{/foreach}
+				</div>
+			</div>
+		</div>
+		{if $user->isAllowed('Balance', 'edit')}
+			<a n:href="recalculateAll!" class="btn btn-sm btn-light-green" title="Přepočítat všechny výpočty na základě konstant a rozloh">
+				<i class="fa-solid fa-calculator me-1"></i> Přepočítat
+			</a>
+			{control importControl}
+		{/if}
+	</div>
+</div>
+
+{* Filter form: základní filtr (rybník, subjekt, středisko, bašta) + rozšířený filtr (bilanční položky) *}
+{snippet filterFormWrapper}
+<div class="collapse mb-3" id="filterCollapse">
+    <div class="py-2 mb-3">
+        <form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+            {* Základní filtr *}
+            <div class="row g-3 align-items-end">
+                {foreach $basicFilterConfig as $name => $config}
+                    <div class="col-md-3">
+                        <label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+                        {if $config['type'] === 'select'}
+                            {var $items = $config['items'] ?? $config['options'] ?? []}
+                            <select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" multiple data-placeholder="{$config['label']}">
+                                <option value=""></option>
+                                <option n:foreach="$items as $value => $label" value="{$value}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$value, array_map('strval', $filter[$name])) : (string)$filter[$name] === (string)$value)">{$label}</option>
+                            </select>
+                        {else}
+                            <input type="{$config['type']}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+                        {/if}
+                    </div>
+                {/foreach}
+            </div>
+
+            {var $activeAdvancedCount = 0}
+            {foreach $advancedFilterConfig as $advName => $advConfig}
+                {if isset($filter[$advName]) && !empty($filter[$advName])}{var $activeAdvancedCount = $activeAdvancedCount + 1}{/if}
+            {/foreach}
+
+            <div class="d-flex align-items-center gap-2 mt-3">
+                {if !$isDrpView && !empty($advancedFilterConfig)}
+                    <button class="btn btn-sm btn-light-green {if $activeAdvancedCount > 0}active{/if}" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilterCollapse" aria-expanded="{$activeAdvancedCount > 0 ? 'true' : 'false'}" aria-controls="advancedFilterCollapse">
+                        <i class="fa-solid fa-sliders me-1"></i> Rozšířený filtr
+                        <span n:if="$activeAdvancedCount > 0" class="badge bg-green ms-1">{$activeAdvancedCount}</span>
+                    </button>
+                {/if}
+                <a id="clearFilterBtn" href="{link resetFilter!}" class="btn btn-sm btn-light-green ajax" title="Zrušit filtr"><i class="fa-solid fa-xmark me-1"></i>Resetovat</a>
+            </div>
+
+            {* Rozšířený filtr *}
+            {if !$isDrpView && !empty($advancedFilterConfig)}
+                <div class="collapse{if $activeAdvancedCount > 0} show{/if} mt-3 pt-3 border-top border-light" id="advancedFilterCollapse">
+                    <div class="row g-3 align-items-end">
+                        {foreach $advancedFilterConfig as $name => $config}
+                            <div class="col-md-3">
+                                <label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+                                {if $config['type'] === 'select'}
+                                    {var $items = $config['items'] ?? $config['options'] ?? []}
+                                    <select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" multiple data-placeholder="{$config['label']}">
+                                        <option value=""></option>
+                                        <option n:foreach="$items as $value => $label" value="{$value}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$value, array_map('strval', $filter[$name])) : (string)$filter[$name] === (string)$value)">{$label}</option>
+                                    </select>
+                                {else}
+                                    <input type="{$config['type']}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+                                {/if}
+                            </div>
+                        {/foreach}
+                    </div>
+                </div>
+            {/if}
+        </form>
+    </div>
+</div>
+{/snippet}
+
+<div n:snippet="list" class="ajax-list">
+	{* Kartové zobrazení *}
+	<div class="row g-4">
+		{foreach $balances as $pondId => $pondRows}
+			{var $firstRow = $pondRows[0]}
+			<div class="col-12">
+				<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+					<div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom border-light">
+						<h5 class="mb-0">
+							<a n:href="Pond:show $pondId" class="text-decoration-none text-dark fw-bold">
+								{$firstRow->pond_name}
+							</a>
+							{var $pArea = (float)($firstRow->pond_area ?? 0)}
+							<span n:if="$pArea > 0" class="badge bg-white text-muted border fs-9 fw-normal ms-2">{$pArea|number:2,',',' '} ha</span>
+							{if isset($drpBalances[$pondId])}
+								{var $pDrp = $drpBalances[$pondId]}
+								{if !$pDrp['has_harvest']}
+									<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fs-9 fw-medium ms-2">
+										<i class="fa-solid fa-clock-rotate-left me-1"></i>Bez výlovu v roce {$year}
+									</span>
+								{elseif $pDrp['is_multi_year_cycle']}
+									<span class="badge bg-success-subtle text-success border border-success-subtle fs-9 fw-medium ms-2" title="Výpočty kumulují data z let cyklu: {implode(', ', $pDrp['cycle_years'])}">
+										<i class="fa-solid fa-layer-group me-1"></i>Víceletý cyklus ({$pDrp['cycle_label']})
+									</span>
+								{/if}
+							{/if}
+						</h5>
+						<button n:if="!$isDrpView" class="btn btn-sm btn-light-green flex-shrink-0 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#pond-detail-{$pondId}" aria-expanded="false" aria-controls="pond-detail-{$pondId}">
+							<i class="fa-solid fa-chevron-down me-1"></i> Detailní data
+						</button>
+					</div>
+
+					{* Bilanční indikátory hospodaření (Přírůstek, Přežití, RKK) *}
+					{var $pondInd = $indicators[$pondId] ?? null}
+					{if $pondInd}
+						{if !$pondInd['has_harvest']}
+							<div class="px-4 pt-3">
+								<div class="p-3 rounded-3 bg-warning-subtle border border-warning-subtle d-flex align-items-center gap-3">
+									<i class="fa-solid fa-clock-rotate-left text-warning fs-4 flex-shrink-0"></i>
+									<div>
+										<div class="fw-bold fs-7 text-warning-emphasis">V roce {$year} nebyl na rybníku evidován výlov</div>
+										<div class="fs-8 text-muted">Jedná se o víceletý hospodářský cyklus. Produkční ukazatele (přírůstek, přežití, krmný koeficient RKK) jsou pro tento rok pozastaveny &ndash; vložené zdroje (násada, krmivo) se kumulují a budou automaticky vyhodnoceny v roce výlovu.</div>
+									</div>
+								</div>
+							</div>
+						{elseif $pondInd['has_any_indicator']}
+							<div class="px-4 pt-3">
+								<div class="p-3 rounded-3 bg-light-green border border-white">
+									<div class="d-flex align-items-center justify-content-between mb-2">
+										<div class="d-flex align-items-center">
+											<i class="fa-solid fa-chart-line text-green me-2"></i>
+											<span class="text-uppercase fs-8 fw-bold text-muted">Indikátory hospodaření</span>
+											<span n:if="$pondInd['is_multi_year_cycle']" class="badge bg-white text-green border border-success-subtle fs-9 ms-2" title="Kumulováno za roky {implode(', ', $pondInd['cycle_years'])}">
+												<i class="fa-solid fa-layer-group me-1"></i>Cyklus {$pondInd['cycle_label']}
+											</span>
+										</div>
+									</div>
+									<div class="row g-2">
+										{* 1. Přírůstek *}
+										<div class="col-lg-4 col-md-6 col-12">
+											<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+												<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+													<span class="fw-medium">Přírůstek</span>
+													<i class="fa-solid fa-arrow-trend-up"></i>
+												</div>
+												{if $pondInd['gain']['has_data']}
+													<div class="d-flex flex-wrap align-items-baseline gap-2">
+														<span class="fs-6 fw-bold {if $pondInd['gain']['total'] < 0}text-danger{else}text-dark{/if}">
+															{$pondInd['gain']['total']|number:1,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondInd['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+														</span>
+														<span n:if="$pondInd['gain']['per_ha'] != 0" class="fs-8 text-muted">
+															({$pondInd['gain']['per_ha']|number:1,',',' '} kg/ha)
+														</span>
+													</div>
+												{else}
+													<span class="text-muted opacity-50 fs-8">Bez dat pro vybrané druhy</span>
+												{/if}
+											</div>
+										</div>
+
+										{* 2. RKK *}
+										<div class="col-lg-3 col-md-6 col-12">
+											<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+												<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+													<span class="fw-medium">RKK</span>
+													<i class="fa-solid fa-wheat-awn text-muted"></i>
+												</div>
+												{if $pondInd['rkk']['value'] !== null}
+													<div class="d-flex flex-wrap align-items-baseline gap-2">
+														<span class="fs-6 fw-bold text-dark">{$pondInd['rkk']['value']|number:1,',',' '}</span>
+														<span class="fs-8 text-muted">(krmivo {$pondInd['rkk']['feed_weight']|number:0,',',' '} kg)</span>
+													</div>
+												{elseif $pondInd['rkk']['has_data']}
+													<div class="d-flex flex-wrap align-items-baseline gap-2">
+														<span class="fs-6 fw-bold text-muted" title="Přírůstek je nulový nebo záporný">-</span>
+														<span class="fs-8 text-muted">(krmivo {$pondInd['rkk']['feed_weight']|number:0,',',' '} kg)</span>
+													</div>
+												{else}
+													<span class="text-muted opacity-50 fs-8">Bez přikrmování</span>
+												{/if}
+											</div>
+										</div>
+
+										{* 3. Přežití po druzích *}
+										<div class="col-lg-5 col-12">
+											<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+												<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+													<span class="fw-medium">Přežití dle druhů</span>
+													<i class="fa-solid fa-fish text-muted"></i>
+												</div>
+												{if !empty($pondInd['survival'])}
+													<div class="d-flex flex-wrap gap-1 align-items-center">
+														{foreach $pondInd['survival'] as $item}
+															<span class="badge bg-light text-dark border fs-9 fw-normal" title="Obsádka: {$item['stock']|number:0,',',' '} ks, Výlov+Odchyt: {$item['out']|number:0,',',' '} ks">
+																<strong class="text-dark">{$item['species']}:</strong> <span class="text-green fw-bold">{$item['survival']|number:1,',',' '}%</span>
+															</span>
+														{/foreach}
+													</div>
+												{else}
+													<span class="text-muted opacity-50 fs-8">Bez nasazené obsádky</span>
+												{/if}
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						{/if}
+					{/if}
+
+					{* Bilanční přehled pro DRP (Fosfor Pcelk) *}
+					{var $pondDrp = $drpBalances[$pondId] ?? null}
+					{if $pondDrp && $pondDrp['has_data']}
+						<div class="px-4 pt-3 pb-3">
+							<div class="p-3 rounded-3 bg-light-green border border-white">
+								<div class="d-flex align-items-center justify-content-between mb-2">
+									<div class="d-flex align-items-center">
+										<i class="fa-solid fa-droplet text-green me-2"></i>
+										<span class="text-uppercase fs-8 fw-bold text-muted">Bilanční přehled pro DRP &ndash; Fosfor (P<sub>celk</sub>)</span>
+										<span n:if="$pondDrp['is_multi_year_cycle']" class="badge bg-white text-green border border-success-subtle fs-9 ms-2" title="Vstupy fosforu kumulovány za roky {implode(', ', $pondDrp['cycle_years'])}">
+											<i class="fa-solid fa-layer-group me-1"></i>Cyklus {$pondDrp['cycle_label']}
+										</span>
+									</div>
+									<span n:if="$isDrpView" class="badge bg-white text-muted border fs-9 fw-normal">Agregovaný pohled pro vodoprávní řízení</span>
+								</div>
+								{var $drpColClass = $pondDrp['has_mud'] ? 'col-lg-3 col-md-6 col-12' : 'col-lg-4 col-md-6 col-12'}
+								<div class="row g-2">
+									{* 1. Vstupy Pcelk *}
+									<div class="{$drpColClass}">
+										<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+											<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+												<span class="fw-medium">Vstupy P<sub>celk</sub> {if !$pondDrp['has_harvest']}(kumulují se){/if}</span>
+												<i class="fa-solid fa-arrow-right-to-bracket"></i>
+											</div>
+											<div class="d-flex flex-wrap align-items-baseline gap-2">
+												{if $hasFishRange && $pondDrp['has_range']}
+													<span class="fs-6 fw-bold text-dark">
+														{$pondDrp['vstup_min']|number:2,',',' '}&nbsp;&ndash;&nbsp;{$pondDrp['vstup_max']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+													</span>
+													<span n:if="$pondDrp['vstup_min_ha'] !== null" class="fs-8 text-muted">
+														({$pondDrp['vstup_min_ha']|number:2,',',' '}&nbsp;&ndash;&nbsp;{$pondDrp['vstup_max_ha']|number:2,',',' '} kg/ha)
+													</span>
+												{else}
+													<span class="fs-6 fw-bold text-dark">
+														{$pondDrp['vstup_total']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+													</span>
+													<span n:if="$pondDrp['vstup_total_ha'] !== null" class="fs-8 text-muted">
+														({$pondDrp['vstup_total_ha']|number:2,',',' '} kg/ha)
+													</span>
+												{/if}
+											</div>
+										</div>
+									</div>
+
+									{* 2. Hospodářské výstupy Pcelk *}
+									<div class="{$drpColClass}">
+										<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+											<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+												<span class="fw-medium">Hospodářské výstupy P<sub>celk</sub></span>
+												<i class="fa-solid fa-arrow-right-from-bracket"></i>
+											</div>
+											<div class="d-flex flex-wrap align-items-baseline gap-2">
+												{if !$pondDrp['has_harvest']}
+													<span class="fs-6 fw-bold text-muted">0,00 <span class="fs-8 fw-normal text-muted">kg/rok</span></span>
+													<div class="w-100 fs-9 text-muted">Bez výlovu v roce {$year}</div>
+												{elseif $hasFishRange && $pondDrp['has_range']}
+													<span class="fs-6 fw-bold text-dark">
+														{$pondDrp['vystup_min']|number:2,',',' '}&nbsp;&ndash;&nbsp;{$pondDrp['vystup_max']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+													</span>
+													<span n:if="$pondDrp['vystup_min_ha'] !== null" class="fs-8 text-muted">
+														({$pondDrp['vystup_min_ha']|number:2,',',' '}&nbsp;&ndash;&nbsp;{$pondDrp['vystup_max_ha']|number:2,',',' '} kg/ha)
+													</span>
+												{else}
+													<span class="fs-6 fw-bold text-dark">
+														{$pondDrp['vystup_total']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+													</span>
+													<span n:if="$pondDrp['vystup_total_ha'] !== null" class="fs-8 text-muted">
+														({$pondDrp['vystup_total_ha']|number:2,',',' '} kg/ha)
+													</span>
+												{/if}
+											</div>
+										</div>
+									</div>
+
+									{* 3. Výsledná bilance Pcelk *}
+									<div class="{$pondDrp['has_mud'] ? 'col-lg-3 col-md-6 col-12' : 'col-lg-4 col-12'}">
+										<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+											<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+												<span class="fw-medium">Výsledná bilance &Delta;P<sub>celk</sub></span>
+												<i class="fa-solid fa-scale-balanced text-muted"></i>
+											</div>
+											<div class="d-flex flex-wrap align-items-baseline gap-2">
+												{if !$pondDrp['has_harvest']}
+													<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fs-8 fw-normal py-1 px-2">
+														<i class="fa-solid fa-hourglass-half me-1"></i>Vyhodnotí se v roce výlovu
+													</span>
+													<div class="w-100 fs-9 text-muted mt-1">
+														Vložený fosfor ({$pondDrp['vstup_total']|number:2,',',' '} kg) se přesouvá do roku výlovu
+													</div>
+												{elseif $hasFishRange && $pondDrp['has_range']}
+													<span class="fs-6 fw-bold {if $pondDrp['net_balance_max'] > 0}text-warning-emphasis{else}text-success{/if}">
+														{if $pondDrp['net_balance_min'] > 0}+{/if}{$pondDrp['net_balance_min']|number:2,',',' '}&nbsp;&ndash;&nbsp;{if $pondDrp['net_balance_max'] > 0}+{/if}{$pondDrp['net_balance_max']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+													</span>
+													<span n:if="$pondDrp['net_balance_min_ha'] !== null" class="fs-8 text-muted">
+														({if $pondDrp['net_balance_min_ha'] > 0}+{/if}{$pondDrp['net_balance_min_ha']|number:2,',',' '}&nbsp;&ndash;&nbsp;{if $pondDrp['net_balance_max_ha'] > 0}+{/if}{$pondDrp['net_balance_max_ha']|number:2,',',' '} kg/ha)
+													</span>
+												{else}
+													<span class="fs-6 fw-bold {if $pondDrp['net_balance'] > 0}text-warning-emphasis{else}text-success{/if}">
+														{if $pondDrp['net_balance'] > 0}+{/if}{$pondDrp['net_balance']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+													</span>
+													<span n:if="$pondDrp['net_balance_ha'] !== null" class="fs-8 text-muted">
+														({if $pondDrp['net_balance_ha'] > 0}+{/if}{$pondDrp['net_balance_ha']|number:2,',',' '} kg/ha)
+													</span>
+												{/if}
+											</div>
+										</div>
+									</div>
+
+									{* 4. Odtěžení bahna (sediment) Pcelk - samostatná kategorie mimo ΔPcelk *}
+									<div n:if="$pondDrp['has_mud']" class="col-lg-3 col-md-6 col-12">
+										<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+											<div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+												<span class="fw-medium">Odtěžení bahna P<sub>celk</sub></span>
+												<i class="fa-solid fa-layer-group text-muted"></i>
+											</div>
+											<div class="d-flex flex-wrap align-items-baseline gap-2">
+												<span class="fs-6 fw-bold text-dark">
+													{$pondDrp['mud_pcelk']|number:2,',',' '} <span class="fs-8 fw-normal text-muted">{if $pondDrp['is_multi_year_cycle']}kg / cyklus{else}kg/rok{/if}</span>
+												</span>
+												<span n:if="$pondDrp['mud_pcelk_ha'] !== null" class="fs-8 text-muted">
+													({$pondDrp['mud_pcelk_ha']|number:2,',',' '} kg/ha)
+												</span>
+											</div>
+											<div class="w-100 fs-9 text-muted mt-1">Samostatná kategorie (mimo &Delta;P<sub>celk</sub>)</div>
+										</div>
+									</div>
+								</div>
+
+								{* Rozpad podle jednotlivých skupin: součty hmotnosti a Pcelk (pouze pro plný pohled) *}
+								{if !$isDrpView && !empty($pondDrp['groups_breakdown'])}
+									{var $vstupGroups = array_filter($pondDrp['groups_breakdown'], fn($g) => $g['is_vstup'])}
+									{var $vystupGroups = array_filter($pondDrp['groups_breakdown'], fn($g) => !$g['is_vstup'])}
+									<div class="row g-2 mt-1">
+										<div n:if="!empty($vstupGroups)" class="{empty($vystupGroups) ? 'col-12' : 'col-lg-6 col-12'}">
+											<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+												<div class="text-muted fs-8 fw-medium mb-1">Vstupy dle skupin</div>
+												<table class="table table-sm table-borderless mb-0 fs-8">
+													<thead>
+														<tr class="text-muted border-bottom">
+															<th class="fw-normal py-1 ps-0">Skupina</th>
+															<th class="fw-normal py-1 text-end">Hmotnost</th>
+															<th class="fw-normal py-1 pe-0 text-end">P<sub>celk</sub></th>
+														</tr>
+													</thead>
+													<tbody>
+														<tr n:foreach="$vstupGroups as $g" class="border-bottom border-light">
+															<td class="py-1 ps-0 fw-medium text-dark">{$g['group_name']}</td>
+															<td class="py-1 text-end text-muted">
+																{if round($g['weight'], 2) != 0.0}
+																	{$g['weight']|number:1,',',' '} kg
+																{else}
+																	<span class="opacity-50">-</span>
+																{/if}
+															</td>
+															<td class="py-1 pe-0 text-end fw-semibold text-dark">
+																{if $hasFishRange && $g['has_range']}
+																	{$g['pcelk_min']|number:2,',',' '}&nbsp;&ndash;&nbsp;{$g['pcelk_max']|number:2,',',' '} kg
+																{else}
+																	{$g['pcelk']|number:2,',',' '} kg
+																{/if}
+															</td>
+														</tr>
+													</tbody>
+												</table>
+											</div>
+										</div>
+
+										<div n:if="!empty($vystupGroups)" class="{empty($vstupGroups) ? 'col-12' : 'col-lg-6 col-12'}">
+											<div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+												<div class="text-muted fs-8 fw-medium mb-1">Výstupy dle skupin</div>
+												<table class="table table-sm table-borderless mb-0 fs-8">
+													<thead>
+														<tr class="text-muted border-bottom">
+															<th class="fw-normal py-1 ps-0">Skupina</th>
+															<th class="fw-normal py-1 text-end">Hmotnost / Objem</th>
+															<th class="fw-normal py-1 pe-0 text-end">P<sub>celk</sub></th>
+														</tr>
+													</thead>
+													<tbody>
+														<tr n:foreach="$vystupGroups as $g" class="border-bottom border-light">
+															<td class="py-1 ps-0 fw-medium text-dark">
+																{$g['group_name']}
+																<span n:if="$g['is_mud']" class="badge bg-light text-muted border fs-9 fw-normal ms-1">mimo &Delta;P</span>
+															</td>
+															<td class="py-1 text-end text-muted">
+																{if round($g['weight'], 2) != 0.0}
+																	{$g['weight']|number:1,',',' '} kg
+																{elseif round($g['volume'], 2) != 0.0}
+																	{$g['volume']|number:1,',',' '} m&sup3;
+																{else}
+																	<span class="opacity-50">-</span>
+																{/if}
+															</td>
+															<td class="py-1 pe-0 text-end fw-semibold text-dark">
+																{if $hasFishRange && $g['has_range']}
+																	{$g['pcelk_min']|number:2,',',' '}&nbsp;&ndash;&nbsp;{$g['pcelk_max']|number:2,',',' '} kg
+																{else}
+																	{$g['pcelk']|number:2,',',' '} kg
+																{/if}
+															</td>
+														</tr>
+													</tbody>
+												</table>
+											</div>
+										</div>
+									</div>
+								{/if}
+							</div>
+						</div>
+					{/if}
+
+					<div n:if="!$isDrpView" class="collapse" id="pond-detail-{$pondId}">
+						<div class="px-4 pb-4 pt-2">
+							<div class="row g-3">
+							{foreach $headerModules as $moduleId => $module}
+								{var $modulePcelkSum = 0.0}
+								{var $modulePcelkMin = 0.0}
+								{var $modulePcelkMax = 0.0}
+								{var $moduleMudPcelkSum = 0.0}
+								{var $moduleHasPcelk = false}
+								{var $moduleHasMudPcelk = false}
+								{var $moduleHasFishRange = false}
+								{var $moduleHasVisibleGroup = false}
+								{if isset($structure[$moduleId])}
+									{foreach $structure[$moduleId]['groups'] as $groupId => $groupData}
+										{if $presenter->isGroupVisibleWithActiveFilters($groupId)}
+											{var $isMudGroup = ((int)$groupId === 13304) || str_contains(mb_strtolower(trim((string)$groupData['info']->name)), 'bahno')}
+											{foreach $pondRows as $row}
+												{if $presenter->isRowMatchingGroupFilter($row, $groupId)}
+													{foreach $groupData['items'] as $item}
+														{var $col = 'g' . $groupId . '_i' . $item->id}
+														{if isset($row->$col) && $row->$col !== '' && $row->$col != 0}
+															{var $moduleHasVisibleGroup = true}
+														{/if}
+														{if str_contains($item->name, 'Pcelk [kg/rok]')}
+															{if isset($row->$col) && is_numeric($row->$col)}
+																{if $isMudGroup}
+																	{var $moduleMudPcelkSum = $moduleMudPcelkSum + (float)$row->$col}
+																	{var $moduleHasMudPcelk = true}
+																{else}
+																	{var $modulePcelkSum = $modulePcelkSum + (float)$row->$col}
+																	{var $moduleHasPcelk = true}
+																	{var $colMin = $col . '_min'}
+																	{var $colMax = $col . '_max'}
+																	{if isset($row->$colMin) && isset($row->$colMax)}
+																		{var $modulePcelkMin = $modulePcelkMin + (float)$row->$colMin}
+																		{var $modulePcelkMax = $modulePcelkMax + (float)$row->$colMax}
+																		{var $moduleHasFishRange = true}
+																	{else}
+																		{var $modulePcelkMin = $modulePcelkMin + (float)$row->$col}
+																		{var $modulePcelkMax = $modulePcelkMax + (float)$row->$col}
+																	{/if}
+																{/if}
+															{/if}
+														{/if}
+													{/foreach}
+												{/if}
+											{/foreach}
+										{/if}
+									{/foreach}
+								{/if}
+
+								<div n:if="$moduleHasVisibleGroup" class="col-12">
+									<div class="text-uppercase small fw-bold text-muted border-bottom pb-1 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+										<span>{$module['name']}</span>
+										<div class="d-flex flex-wrap gap-3 text-lowercase fw-semibold text-end">
+											<span n:if="$moduleHasPcelk && (round($modulePcelkSum, 2) > 0 || round($modulePcelkMax, 2) > 0)" class="text-green">
+												Celkem Pcelk: 
+												{if $hasFishRange && $moduleHasFishRange}
+													{$modulePcelkMin|number:2,',',' '}&nbsp;&ndash;&nbsp;{$modulePcelkMax|number:2,',',' '} kg/rok
+												{else}
+													{$modulePcelkSum|number:2,',',' '} kg/rok
+												{/if}
+											</span>
+											<span n:if="$moduleHasMudPcelk && round($moduleMudPcelkSum, 2) > 0" class="text-secondary">
+												Odtěžení bahna Pcelk: {$moduleMudPcelkSum|number:2,',',' '} kg/rok
+											</span>
+										</div>
+									</div>
+									<div class="row g-2">
+										{foreach $module['groups'] as $groupId => $group}
+											{if $presenter->isGroupVisibleWithActiveFilters($groupId)}
+												{var $groupHasAnyData = false}
+												{var $groupPcelkSum = 0.0}
+												{var $groupPcelkMin = 0.0}
+												{var $groupPcelkMax = 0.0}
+												{var $groupHasPcelk = false}
+												{var $groupHasFishRange = false}
+												{foreach $pondRows as $row}
+													{if $presenter->isRowMatchingGroupFilter($row, $groupId)}
+														{foreach $group['items'] as $item}
+															{var $col = 'g' . $groupId . '_i' . $item->id}
+															{if isset($row->$col) && $row->$col !== '' && $row->$col != 0}{var $groupHasAnyData = true}{/if}
+															{if str_contains($item->name, 'Pcelk [kg/rok]')}
+																{if isset($row->$col) && is_numeric($row->$col)}
+																	{var $groupPcelkSum = $groupPcelkSum + (float)$row->$col}
+																	{var $groupHasPcelk = true}
+																	{var $colMin = $col . '_min'}
+																	{var $colMax = $col . '_max'}
+																	{if isset($row->$colMin) && isset($row->$colMax)}
+																		{var $groupPcelkMin = $groupPcelkMin + (float)$row->$colMin}
+																		{var $groupPcelkMax = $groupPcelkMax + (float)$row->$colMax}
+																		{var $groupHasFishRange = true}
+																	{else}
+																		{var $groupPcelkMin = $groupPcelkMin + (float)$row->$col}
+																		{var $groupPcelkMax = $groupPcelkMax + (float)$row->$col}
+																	{/if}
+																{/if}
+															{/if}
+														{/foreach}
+													{/if}
+												{/foreach}
+
+												<div n:if="$groupHasAnyData" class="col-12">
+													<div class="bg-light-green p-3 rounded-3 border border-white h-100">
+														<div class="fw-bold fs-7 mb-2 border-bottom border-white pb-1 d-flex justify-content-between align-items-center">
+															<span>{$group['name']}</span>
+															<span n:if="$groupHasPcelk && (round($groupPcelkSum, 2) > 0 || round($groupPcelkMax, 2) > 0)" class="fw-semibold text-green fs-8">
+																Pcelk: 
+																{if $hasFishRange && $groupHasFishRange}
+																	{$groupPcelkMin|number:2,',',' '}&nbsp;&ndash;&nbsp;{$groupPcelkMax|number:2,',',' '} kg/rok
+																{else}
+																	{$groupPcelkSum|number:2,',',' '} kg/rok
+																{/if}
+															</span>
+														</div>
+														<div class="table-responsive">
+															<table class="table table-sm table-borderless transparent mb-0 fs-8">
+																<thead>
+																	<tr class="text-muted border-bottom border-white">
+																		{foreach $group['items'] as $item}
+																			<th class="fs-8 fw-normal py-1">{$item->name}</th>
+																		{/foreach}
+																	</tr>
+																</thead>
+																<tbody>
+																	{foreach $pondRows as $row}
+																		{if $presenter->isRowMatchingGroupFilter($row, $groupId)}
+																			{var $rowHasData = false}
+																			{foreach $group['items'] as $item}
+																				{var $col = 'g' . $groupId . '_i' . $item->id}
+																				{if isset($row->$col) && $row->$col !== '' && $row->$col != 0}{var $rowHasData = true}{breakIf true}{/if}
+																			{/foreach}
+																			<tr n:if="$rowHasData" class="border-bottom border-white">
+																				{foreach $group['items'] as $item}
+																					{var $column = 'g' . $groupId . '_i' . $item->id}
+																					{var $val = isset($row->$column) ? $row->$column : null}
+																					{var $colMin = $column . '_min'}
+																					{var $colMax = $column . '_max'}
+																					<td class="py-1">
+																						{if $hasFishRange && isset($row->$colMin) && isset($row->$colMax)}
+																							<span class="fw-medium text-dark">
+																								{(float)$row->$colMin|number:2,',',' '}&nbsp;&ndash;&nbsp;{(float)$row->$colMax|number:2,',',' '}
+																							</span>
+																						{elseif $val !== null && $val !== '' && $val != 0}
+																							<span class="fw-medium">
+																								{if $item->data_type === 'select'}
+																									{if $isDrpView && str_contains(mb_strtolower($group['name']), 'přikrm')}
+																										<span class="text-muted fst-italic">Krmná směs</span>
+																									{else}
+																										{$presenter::formatFishSubscripts((string)($selectOptionsMap[$item->id][$val] ?? $val))|noescape}
+																									{/if}
+																								{elseif is_numeric($val)}
+																									{if $item->data_type === 'number'}
+																										{var $numVal = (float)$val}
+																										{if abs($numVal - round($numVal)) < 0.0001}
+																											{$numVal|number:0,',',' '}
+																										{else}
+																											{rtrim(rtrim(number_format($numVal, 2, ',', ' '), '0'), ',')}
+																										{/if}
+																									{else}
+																										{(float)$val|number:2,',',' '}
+																									{/if}
+																								{else}
+																									{$val}
+																								{/if}
+																							</span>
+																						{else}
+																							<span class="text-muted opacity-25">-</span>
+																						{/if}
+																					</td>
+																				{/foreach}
+																			</tr>
+																		{/if}
+																	{/foreach}
+																</tbody>
+															</table>
+														</div>
+													</div>
+												</div>
+											{/if}
+										{/foreach}
+									</div>
+								</div>
+							{/foreach}
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		{else}
+			<div class="col-12">
+				<div class="card card-body text-center p-5 text-muted">
+					Nebyly nalezeny žádné záznamy pro zadaná kritéria.
+				</div>
+			</div>
+		{/foreach}
+	</div>
+
+	<div class="d-flex justify-content-between align-items-center mt-4">
+		<div class="fs-7 text-muted">
+			{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+			{var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+			{if $paginator->itemCount > 0}
+				Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+			{else}
+				Žádné položky
+			{/if}
+		</div>
+		{control paginator}
+		{control itemsPerPageControl}
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script n:syntax="off">
+$(function () {
+    // --- Column Visibility Logic ---
+    const columnsMenu = document.getElementById('columns-menu');
+    if (columnsMenu) {
+        $(columnsMenu).on('change', 'input[type="checkbox"]', function() { // Use delegated event for snippet redraw
+            const selectedColumns = $('#columns-menu input[type="checkbox"]:checked').map(function(){ return this.value }).get();
+            $.nette.ajax({
+                url: $('#columns-menu').data('url'),
+                method: 'POST',
+                data: { columns: selectedColumns }
+            });
+        });
+    }
+
+
+    // The universal AJAX filter handler from @layout.latte should handle the form submission.
+});
+</script>
+{/block}

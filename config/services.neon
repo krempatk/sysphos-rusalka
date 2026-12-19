@@ -1,0 +1,48 @@
+parameters:
+	api:
+		# Adresář pro nahrávání souborů z API, relativně k www
+		uploadDir: %wwwDir%/files/measurements
+		# Bezpečnostní token pro přístup k API (nastavte v config/local.neon)
+		token: ''
+	database:
+		host: 127.0.0.1
+		username: ''
+		password: ''
+		database: ''
+		driver: mysqli
+		charset: utf8mb4
+
+services:
+	- App\Core\RouterFactory::createRouter
+
+	# Definice služby pro Dibi připojení (přístupové údaje nastavte v config/local.neon)
+	dibi.connection:
+		factory: Dibi\Connection
+		arguments:
+			- %database%
+
+	# Registrace našeho authenticatoru jako služby
+	- App\Model\MyAuthenticator
+	- App\Model\DbRepository
+
+	# Registrace našeho authorizatoru s explicitně definovanými závislostmi
+	security.authorizator: App\Model\Security\MyAuthorizator
+
+	# Registrace ApiPresenteru jako služby
+	- App\Presentation\Api\ApiPresenter(apiConfig: %api%)
+
+	# Registrace presenteru jako služby, aby bylo možné předat parametry
+	- App\Presentation\MeasurementPoint\MeasurementPointPresenter(apiCredentials: %api%)
+	- App\Presentation\Measurement\MeasurementPresenter(apiCredentials: %api%)
+	- App\Presentation\Dashboard\DashboardPresenter(apiCredentials: %api%)
+	- App\Presentation\Pond\PondPresenter(apiCredentials: %api%, documentStoragePath: %documentStoragePath%)
+	- App\Presentation\Document\DocumentPresenter(documentStoragePath: %documentStoragePath%)
+	- App\Presentation\Trash\TrashPresenter(documentStoragePath: %documentStoragePath%)
+
+search:
+	-	in: %appDir%
+		classes:
+			- *Facade
+			- *Factory
+			- *Repository
+			- *Service

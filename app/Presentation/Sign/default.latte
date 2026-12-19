@@ -1,0 +1,83 @@
+{block content}
+<div class="d-flex m-auto justify-content-center align-items-end mt-2">
+    <img src="/files/logo_sysphos.png" class="img-fluid mh-80p p-3">
+    <img src="/files/logo_jcu.webp" class="img-fluid mh-80p p-2">
+    <img src="/files/logo_urbido.png" class="img-fluid mh-80p p-3">
+    <img src="/files/logo_sterplan.png" class="img-fluid mh-80p p-2">
+</div>
+<div class="mw-750p m-auto ">
+    <h1 class="h2 text-center">Systémová podpora pro vyrovnanou bilanci fosforu v rybničních soustavách</h1>
+    <p class="text-justify">
+        Popis:<br>
+        Cílem projektu je vytvoření on-line informačního systému (IS) pro sledování, evidenci, sběr, analýzu a vizualizaci dat bilančních toků sloučenin fosforu (P) v povrchových vodách. IS je určen pro podporu rozhodování správců povodí, správních orgánů, hospodařících subjektů a dalších stakeholderů na cestě k dosažení vyrovnané bilance P v rybničních soustavách a zavádění dobré rybníkářské praxe. V rámci projektu bude vyvinuta stanice pro semikontinuální sledování koncentrací P ve vodním prostředí, která bude sloužit jako zdroj dat pro IS. IS bude integrovat měřená data, výstupy analýzy satelitních dat (Sentinel 2) a další relevantní datové zdroje. Součástí projektu bude analýza inovativních metod identifikace a kvantifikace vnosu polutantů do vodního prostředí za využití UAV a DPZ.
+    </p>
+    <a href="https://starfos.tacr.cz/projekty/SS07010043?query=y6paaaddmtrq" target="_blank">Odkaz na Starfos</a>
+    <div class="row mt-4 align-items-center">
+        <div class="col-md-6">
+            Doba řešení: 01. 04. 2024 - 31. 12. 2026<br>
+            Kontaktní osoba: <a href="mailto:filip.cejka@sweco.cz" target="_blank">Filip Čejka</a>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <button type="button" class="btn btn-green btn-lg" data-bs-toggle="modal" data-bs-target="#loginModal">
+                Přihlásit se
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title h5" id="loginModalLabel" n:block="title">Přihlášení</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
+            </div>
+            <div class="modal-body">
+                {* Přidáním 'renderErrors: false' zabráníme Nette v automatickém vykreslení seznamu chyb *}
+                {form signInForm, renderErrors: false, 'data-nette-validate' => false}
+                    {var $mainError = $form->getErrors()[0] ?? null}
+                    <div n:if="$mainError" class="alert alert-danger" role="alert">
+                        <h4 class="alert-heading">Chyba</h4>
+                        <p>{$mainError}</p>
+                    </div>
+
+                    <div class="form-floating mb-1">
+                        <input n:name=username class="form-control" required>
+                        <label n:name=username>{$form['username']->getLabel()}</label>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input n:name=password class="form-control" required>
+                        <label n:name=password>{$form['password']->getLabel()}</label>
+                    </div>
+
+                    <div class="d-grid">
+                        <input n:name=send class="btn btn-green">
+                    </div>
+                {/form}
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+
+{block styles}
+{/block}
+
+{block scripts}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Najdeme modální okno a formulář v něm
+    const loginModalEl = document.getElementById('loginModal');
+    const formHasErrors = loginModalEl.querySelector('.alert-danger');
+
+    // Pokud formulář obsahuje chybovou hlášku, zobrazíme modální okno
+    if (formHasErrors) {
+        const loginModal = new bootstrap.Modal(loginModalEl);
+        loginModal.show();
+    }
+});
+</script>
+{/block}
+

@@ -1,0 +1,24 @@
+{var $alertType = $type ?? 'warning'}
+{var $alertIcon = $icon ?? match($alertType) {
+	'warning' => 'fa-solid fa-triangle-exclamation',
+	'info' => 'fa-solid fa-circle-info',
+	'danger' => 'fa-solid fa-circle-exclamation',
+	'success' => 'fa-solid fa-circle-check',
+	default => 'fa-solid fa-bell'
+}}
+{var $alertTitle = $title ?? 'Upozornění:'}
+{var $alertMessage = $message ?? 'Prezentovaná data v systému jsou modelová a slouží pro demonstrační/testovací účely. Veškerá data a obsah v systému jsou chráněny autorským právem a licenčními podmínkami. Je zakázáno jejich kopírování, stahování, šíření či jakékoliv další komerční i nekomerční využití.'}
+{var $isDismissible = $dismissible ?? false}
+
+<div class="alert alert-{$alertType} fs-7 d-flex align-items-center mb-4 {if $isDismissible}alert-dismissible fade show{/if} {$class ?? ''}" role="alert">
+	<div class="d-flex align-items-center me-2 flex-shrink-0">
+		<i class="{$alertIcon} fs-5 me-1"></i>
+	</div>
+	<div class="flex-grow-1">
+		{if $alertTitle}<strong class="me-1">{$alertTitle}</strong>{/if}
+		<span>{$alertMessage|noescape}</span>
+	</div>
+	{if $isDismissible}
+		<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zavřít"></button>
+	{/if}
+</div>

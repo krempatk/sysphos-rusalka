@@ -1,0 +1,368 @@
+{block content}
+<div class="d-flex justify-content-between align-items-center mb-3">
+	<h1 n:block="title" class="h2 mb-0">Rybníky</h1>
+	<div class="d-flex gap-2 align-items-center">
+		<button id="toggle-map-btn" type="button" class="btn btn-sm btn-light-green {if $showMap}active{/if}" title="Zobrazit/skrýt mapu" data-url="{link toggleMap!}">
+			<i class="fa-solid fa-map-location-dot me-1"></i> Mapa
+		</button>
+		<span n:snippet="filterButton">
+			{var $activeFilterCount = count(array_filter($filter))}
+			<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat rybníky">
+				<i class="fa-solid fa-filter me-1"></i> Filtrovat
+				<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+			</button>
+		</span>
+		<div class="dropdown">
+			<button class="btn btn-sm btn-light-green dropdown-toggle" type="button" id="columnsDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt sloupce">
+				<i class="fa-solid fa-table-columns me-1"></i> Sloupce
+			</button>
+			<div class="dropdown-menu dropdown-menu-end p-2 mh-400p nw-250p overflow-auto" aria-labelledby="columnsDropdown" id="columns-menu" data-url="{link saveColumnPreferences!}">
+				<div n:snippet="columnsMenuItems">
+					<div n:foreach="$allColumns as $column => $label" class="form-check py-1">
+						{var $isChecked = isset($visibleColumns) && is_array($visibleColumns) && in_array($column, $visibleColumns)}
+						<input class="form-check-input" type="checkbox" value="{$column}" id="col-check-{$column}" n:attr="checked => $isChecked">
+						<label class="form-check-label user-select-none fs-8" for="col-check-{$column}">{$label}</label>
+					</div>
+				</div>
+			</div>
+		</div>
+		{if $user->isAllowed('Pond', 'add')}
+			<a n:href="Pond:add" class="btn btn-sm btn-green"><i class="fa-solid fa-plus me-1"></i>Přidat</a>
+		{/if}
+	</div>
+</div>
+
+<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+    <div n:snippet="filterFormWrapper">
+        <div class="py-2 mb-3">
+            <form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+                <div class="row g-3 align-items-end">
+                    <div n:foreach="$filterConfig as $name => $config" class="col-md-auto">
+                        <label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+                        {if isset($config['type']) && $config['type'] === 'select'}
+                            {var $items = $config['items'] ?? $config['options'] ?? []}
+                            <select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" multiple data-placeholder="{$config['label']}">
+                                <option value=""></option>
+                                <option n:foreach="$items as $key => $itemVal" value="{$key}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$key, array_map('strval', $filter[$name])) : (string)$filter[$name] === (string)$key)">{$itemVal}</option>
+                            </select>
+                        {elseif isset($config['type']) && $config['type'] === 'datetime-local'}
+                            {var $rawValue = $filter[$name] ?? ''}
+                            {var $value = $rawValue}
+                            {if $rawValue}
+                                {try}
+                                    {$value = Nette\Utils\DateTime::from($rawValue)->format('Y-m-d\TH:i')}
+                                {/try}
+                            {/if}
+                            <input type="datetime-local" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$value}">
+                        {else}
+                            <input type="{$config['type'] ?? 'text'}" {if ($config['type'] ?? '') === 'number'}step="any"{/if} name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+                        {/if}
+                    </div>
+
+                    <div class="col-md-auto">
+                        <a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr"><i class="fa-solid fa-xmark me-1"></i>Resetovat</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="map-wrapper" n:class="$showMap ? '' : 'd-none', 'mb-3'">
+	<div id="map" class="rounded-3 shadow-sm border border-light-subtle" style="height: 400px; overflow: hidden;">
+        <!-- Kontejner pro ovládací prvky v levém horním rohu -->
+        <div class="position-absolute top-0 start-0 z-3 m-3 d-flex flex-column gap-2">
+            <!-- Tlačítko pro ovládání vrstev (s menu vpravo) -->
+            <div class="dropdown dropend">
+                <button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="layersDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt vrstvy">
+                    <span class="icon-wrapper"><i class="fa-solid fa-layer-group"></i></span>
+                    <span class="spinner-wrapper d-none">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status" title="Načítání vrstev..."></span>
+                    </span>
+                </button>
+                <div class="dropdown-menu p-2" aria-labelledby="layersDropdown" id="layers-menu">
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="dynamic-ponds" id="layer-check-dynamic-ponds">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-dynamic-ponds">Vodní plochy</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="measurement-points" id="layer-check-measurement-points" checked>
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-measurement-points">Monitorovací profily</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="watercourses" id="layer-check-watercourses">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-watercourses">Vodní toky</label>
+                    </div>
+                    <hr class="my-1">
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_cadastral" id="layer-check-cadastral">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-cadastral">Katastrální mapa</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_orthophoto" id="layer-check-orthophoto">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-orthophoto">Letecká mapa</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tlačítko pro ovládání eutrofizace (skryto, řízeno přes spodní timeline) -->
+            <div class="btn-group dropend d-none">
+                <button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="eutrophicationDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Eutrofizace vody (Chl-a)">
+                    <span class="icon-wrapper"><i class="fa-solid fa-water"></i></span>
+                    <span class="spinner-wrapper d-none">
+                        <span id="wq-points-spinner" class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                    </span>
+                </button>
+                <div class="dropdown-menu p-2" aria-labelledby="eutrophicationDropdown">
+                    <div class="d-flex flex-column" style="min-width: 250px;">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fs-8 fw-semibold">Eutrofizace vody (Chl-a)</span>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" id="prev-date-btn" class="btn btn-sm btn-outline-secondary py-0 px-2 fs-8" title="Předchozí měření (starší)" disabled>
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <button type="button" id="next-date-btn" class="btn btn-sm btn-outline-secondary py-0 px-2 fs-8" title="Následující měření (novější)" disabled>
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <span n:snippet="pondSelector">
+                            <select id="pond-select" class="form-select form-select-sm">
+                                <option value="">Vyberte rybník</option>
+                                <option n:foreach="$pondsForSelect as $pond" n:if="$pond->osm_id" value="{$pond->osm_id}">{$pond->name}</option>
+                            </select>
+                        </span>
+                        <div id="date-selector-wrapper" class="d-flex gap-2 mt-1 d-none">
+                            <select id="date-year-select" class="form-select form-select-sm" style="width: 80px;"><option value="">Rok</option></select>
+                            <select id="date-month-select" class="form-select form-select-sm" style="width: 85px;" disabled><option value="">Měsíc</option></select>
+                            <select id="date-day-select" class="form-select form-select-sm" style="width: 70px;" disabled><option value="">Den</option></select>
+                        </div>
+                        <div id="visualization-type-wrapper" class="mt-1 d-none">
+                            <div class="btn-group btn-group-sm w-100" role="group" aria-label="Typ vizualizace">
+                                <input type="radio" class="btn-check" name="viz-type" id="viz-type-points" value="points" autocomplete="off" checked>
+                                <label class="btn btn-outline-secondary" for="viz-type-points" title="Zobrazit body měření">Body</label>
+                                <input type="radio" class="btn-check" name="viz-type" id="viz-type-interpolation" value="interpolation" autocomplete="off">
+                                <label class="btn btn-outline-secondary" for="viz-type-interpolation" title="Zobrazit interpolovanou vrstvu">Vrstva</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+		{include '../Components/mapLegend.latte'}
+		{include '../Components/mapTimeline.latte'}
+	</div>
+</div>
+
+<div n:snippet="list" class="ajax-list">
+	<div class="contextual-actions text-primary-emphasis mb-3" style="display: none;">
+		<div class="bg-light-green p-2 px-3 rounded-3 border border-white d-flex align-items-center justify-content-between">
+			<strong id="selection-counter" class="text-green fw-bold fs-7"></strong>
+			{if $user->isAllowed('Pond', 'delete')}
+				<button id="bulk-delete-btn" class="btn btn-sm btn-danger py-1 px-2 fs-8" title="Přesunout vybrané do koše" data-href="{link bulkDelete!}">
+					<i class="fa-solid fa-trash me-1"></i> Odstranit vybrané
+				</button>
+			{/if}
+		</div>
+	</div>
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+		<div class="card-body p-2 px-3">
+			<div class="table-responsive mb-0">
+				<table class="table align-middle mb-0 fs-8 list-view-table">
+					<thead class="border-bottom border-light">
+						<tr>
+							<th class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllPonds" title="Vybrat vše"></th>
+							<th n:foreach="$visibleColumns as $column" n:if="isset($allColumns[$column])" class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">
+								{var $label = $allColumns[$column]}
+								{* Předpokládáme, že komponenta pro řazení existuje jen pro některé sloupce *}
+								{if $presenter->getComponent('sortingControl', false)?->getComponent($column, false)}
+									{var $componentName = 'sortingControl-' . $column}
+									{control $componentName, $label}
+								{else}
+									{$label}
+								{/if}
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<n:snippet name="items" data-append="true">
+							<tr n:foreach="$ponds as $pond" data-href="{link show $pond->id}" style="cursor: pointer;">
+								<td class="ps-3"><input type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="pondIds[]" value="{$pond->id}"></td>
+								<td n:foreach="$visibleColumns as $column" class="px-3">
+									{if $column === 'name'}
+										<span class="fw-bold text-dark fs-7">{$pond->name}</span>
+									{elseif $column === 'protected_area'}
+										{if $pond->protected_area == 1}
+											<span class="badge bg-light-green text-green border border-white fs-9 fw-semibold">Ano</span>
+										{elseif $pond->protected_area !== null && $pond->protected_area !== ''}
+											<span class="badge bg-light text-muted border fs-9 fw-normal">Ne</span>
+										{else}
+											<span class="text-muted">-</span>
+										{/if}
+									{elseif $column === 'water_mode'}
+										<span n:if="$pond->water_mode" class="badge bg-light-green text-dark border border-white fs-9 fw-normal">{$pond->water_mode}</span>
+										<span n:if="!$pond->water_mode" class="text-muted">-</span>
+									{elseif $column === 'area_pond'}
+										<span n:if="$pond->area_pond !== null && $pond->area_pond !== ''" class="badge bg-white text-dark border fs-9 fw-normal">{$pond->area_pond|number:2,',',' '} ha</span>
+										<span n:if="$pond->area_pond === null || $pond->area_pond === ''" class="text-muted">-</span>
+									{elseif $column === 'area_cadastral'}
+										<span n:if="$pond->area_cadastral !== null && $pond->area_cadastral !== ''" class="badge bg-white text-dark border fs-9 fw-normal">{$pond->area_cadastral|number:2,',',' '} ha</span>
+										<span n:if="$pond->area_cadastral === null || $pond->area_cadastral === ''" class="text-muted">-</span>
+									{elseif $column === 'volume' || $column === 'volume_storage' || $column === 'volume_max'}
+										<span n:if="$pond->$column !== null && $pond->$column !== ''" class="badge bg-white text-dark border fs-9 fw-normal">{$pond->$column|number:1,',',' '} tis. m³</span>
+										<span n:if="$pond->$column === null || $pond->$column === ''" class="text-muted">-</span>
+									{elseif $column === 'altitude' || $column === 'altitude_storage' || $column === 'altitude_max'}
+										<span n:if="$pond->$column !== null && $pond->$column !== ''" class="badge bg-white text-muted border fs-9 fw-normal">{$pond->$column|number:1,',',' '} m n. m.</span>
+										<span n:if="$pond->$column === null || $pond->$column === ''" class="text-muted">-</span>
+									{elseif $column === 'area_flood'}
+										<span n:if="$pond->area_flood !== null && $pond->area_flood !== ''" class="badge bg-white text-muted border fs-9 fw-normal">{$pond->area_flood|number:2,',',' '} ha</span>
+										<span n:if="$pond->area_flood === null || $pond->area_flood === ''" class="text-muted">-</span>
+									{elseif $column === 'use_case'}
+										<span n:if="$pond->use_case" class="badge bg-light-green text-dark border border-white fs-9 fw-normal">{$pond->use_case}</span>
+										<span n:if="!$pond->use_case" class="text-muted">-</span>
+									{elseif $column === 'economic_entity'}
+										<span n:if="$pond->economic_entity" class="fs-8 text-dark">{$pond->economic_entity}</span>
+										<span n:if="!$pond->economic_entity" class="text-muted">-</span>
+									{elseif $column === 'cadastral'}
+										<span n:if="$pond->cadastral" class="fs-8 text-dark">{$pond->cadastral}</span>
+										<span n:if="!$pond->cadastral" class="text-muted">-</span>
+									{elseif $column === 'catchment'}
+										<span n:if="$pond->catchment" class="fs-8 text-dark">{$pond->catchment}</span>
+										<span n:if="!$pond->catchment" class="text-muted">-</span>
+									{elseif $column === 'watercourse'}
+										<span n:if="$pond->watercourse" class="fs-8 text-dark">{$pond->watercourse}</span>
+										<span n:if="!$pond->watercourse" class="text-muted">-</span>
+									{elseif $column === 'center'}
+										<span n:if="$pond->center" class="fs-8 text-dark">{$pond->center}</span>
+										<span n:if="!$pond->center" class="text-muted">-</span>
+									{elseif $column === 'bastion'}
+										<span n:if="$pond->bastion" class="fs-8 text-dark">{$pond->bastion}</span>
+										<span n:if="!$pond->bastion" class="text-muted">-</span>
+									{elseif $column === 'region' || $column === 'district'}
+										<span n:if="$pond->$column" class="fs-8 text-dark">{$pond->$column}</span>
+										<span n:if="!$pond->$column" class="text-muted">-</span>
+									{elseif $column === 'orp'}
+										<span n:if="$pond->orp" class="fs-8 text-dark">{$pond->orp}</span>
+										<span n:if="!$pond->orp" class="text-muted">-</span>
+									{elseif $column === 'created_at' || $column === 'updated_at'}
+										<span class="text-muted fs-9"><i class="fa-regular fa-clock me-1"></i>{$pond->$column|date:'d. m. Y H:i'}</span>
+									{else}
+										<span n:if="$pond[$column] !== null && $pond[$column] !== ''" class="fs-8 text-dark">{$pond[$column]}</span>
+										<span n:if="$pond[$column] === null || $pond[$column] === ''" class="text-muted">-</span>
+									{/if}
+								</td>
+							</tr>
+						</n:snippet>
+						<tr n:if="!$ponds">
+							<td colspan="{count($visibleColumns) + 1}" class="text-center p-4 text-muted">Nebyly nalezeny žádné rybníky.</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<div class="d-flex justify-content-between align-items-center mt-3">
+		<div class="fs-7 text-muted">
+			{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+			{var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+			{if $paginator->itemCount > 0}
+				Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+			{else}
+				Žádné položky
+			{/if}
+		</div>
+		{control paginator}
+		{control itemsPerPageControl}
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script>
+    let mapManager;
+    $(function() {
+        mapManager = new MapManager('map', {
+            context: 'pond-list',
+            wmsLayers: {$wmsLayers},
+            apiGeoJsonProxyUrl: {$apiGeoJsonProxyUrl|noescape},
+            wqDataProxyUrl: {$wqDataProxyUrl|noescape},
+            datesListProxyUrl: {$datesListProxyUrl|noescape},
+            filteredOsmIds: {$filteredOsmIds|noescape},
+            initialMeasurementPointsGeoJson: {$measurementPointsGeoJson|noescape}
+        });
+    });
+</script>
+<script n:syntax="off">
+$(function () {
+    // Inicializace univerzálního správce seznamu pro rybníky
+    initializeListView({
+        containerSelector: '.ajax-list',
+        tableSelector: '.list-view-table',
+        checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllPonds',
+        contextualActionsSelector: '.contextual-actions',
+        selectionCounterSelector: '#selection-counter',
+        selectionLabel: {
+            one: 'rybník vybrán',
+            few: 'rybníky vybrány',
+            many: 'rybníků vybráno'
+        },
+        bulkActions: [
+            {
+                buttonSelector: '#bulk-delete-btn',
+                confirmationMessage: 'Opravdu chcete přesunout vybrané rybníky do koše?',
+                // Klíč, pod kterým se odešlou IDčka na server. Musí odpovídat názvu parametru v handle metodě.
+                dataKey: 'pondIds'
+            }
+        ]
+    });
+
+
+    // --- Column Visibility Logic ---
+    const columnsMenu = document.getElementById('columns-menu');
+    if (columnsMenu) {
+        // Navázání události na změnu checkboxu pro okamžitou aktualizaci.
+        $('#columns-menu input[type="checkbox"]').on('change', function() {
+            const selectedColumns = $('#columns-menu input[type="checkbox"]:checked').map(function() {
+                return this.value
+            }).get();
+            $.nette.ajax({
+                url: $('#columns-menu').data('url'),
+                data: {
+                    columns: selectedColumns
+                }
+            });
+        });
+    }
+
+    // --- Toggle Map Button ---
+    $(document).on('click', '#toggle-map-btn', function(e) {
+        e.preventDefault();
+        const btn = $(this);
+        const currentlyVisible = !$('#map-wrapper').hasClass('d-none');
+
+        $.nette.ajax({
+            url: btn.data('url'),
+            data: { visible: currentlyVisible ? 0 : 1 },
+            success: () => {
+                $('#map-wrapper').toggleClass('d-none');
+                btn.toggleClass('active');
+                if (!$('#map-wrapper').hasClass('d-none') && window.mapManager) {
+                    window.mapManager.map.resize();
+                }
+            }
+        });
+    });
+});
+
+
+
+
+</script>
+
+{/block}

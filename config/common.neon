@@ -1,0 +1,49 @@
+# see https://doc.nette.org/en/configuring
+
+parameters:
+	api:
+		loginEmail: '' # Nastavte v config/local.neon
+		password: ''   # Nastavte v config/local.neon
+		baseUrl: 'https://rwqforecast.com/api' # Pro proxy volání (kvalita vody atd.)
+		geoJsonApiUrl: 'https://geojson.urbido.cz/api' # Pro GeoJSON data (mapy)
+	documentStoragePath: %rootDir%/storage/documents
+
+
+application:
+	errorPresenter:
+		4xx: Error:Error4xx
+		5xx: Error:Error5xx
+	mapping: App\Presentation\*\**Presenter
+
+
+session:
+	expiration: 2 hours
+
+
+latte:
+	strictTypes: yes
+	strictParsing: yes
+	extensions:
+		- App\Presentation\Accessory\LatteExtension
+
+
+assets:
+	mapping:
+		default:
+			path: assets
+			# type: vite  # Uncomment to activate Vite for asset building
+
+
+di:
+	export:
+		parameters: no
+		tags: no
+
+extensions:
+	- Contributte\FormMultiplier\DI\MultiplierExtension
+
+services:
+	# Nahrazeno novým, flexibilnějším MyAuthorizator
+	# security.authorizator:
+	# 	factory: App\Model\Security\AuthorizatorFactory::create
+	# security.authorizator: App\Model\Security\MyAuthorizator

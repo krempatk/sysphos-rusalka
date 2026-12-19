@@ -1,0 +1,14 @@
+# Šablona lokální konfigurace.
+# Zkopírujte tento soubor jako config/local.neon a vyplňte skutečné přístupové údaje.
+# Soubor config/local.neon je uveden v .gitignore a nesmí být verzován v Gitu.
+
+parameters:
+	api:
+		loginEmail: 'your-api-email@example.com'
+		password: 'CHANGE_ME'
+		token: 'CHANGE_ME_API_TOKEN'
+	database:
+		host: 127.0.0.1
+		username: 'your_db_user'
+		password: 'CHANGE_ME_DB_PASSWORD'
+		database: 'sysphos_rusalka'

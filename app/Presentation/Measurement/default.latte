@@ -1,0 +1,320 @@
+{block content}
+<div class="d-flex justify-content-between align-items-center mb-3">
+	<h1 n:block="title" class="h2 mb-0">Monitoring</h1>
+	<div class="d-flex gap-2 align-items-center">
+		<button id="toggle-map-btn" type="button" class="btn btn-sm btn-light-green {if $showMap}active{/if}" title="Zobrazit/skrýt mapu" data-url="{link toggleMap!}">
+			<i class="fa-solid fa-map-location-dot me-1"></i> Mapa
+		</button>
+		<button id="toggle-chart-btn" type="button" class="btn btn-sm btn-light-green {if $showChart}active{/if}" title="Zobrazit/skrýt graf" data-url="{link toggleChart!}">
+			<i class="fa-solid fa-chart-line me-1"></i> Grafy
+		</button>
+		<span n:snippet="filterButton">
+			{var $activeFilterCount = count(array_filter($filter))}
+			<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat měření">
+				<i class="fa-solid fa-filter me-1"></i> Filtrovat
+				<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+			</button>
+		</span>
+		<div class="dropdown">
+			<button class="btn btn-sm btn-light-green dropdown-toggle" type="button" id="columnsDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt sloupce">
+				<i class="fa-solid fa-table-columns me-1"></i> Sloupce
+			</button>
+			<div class="dropdown-menu dropdown-menu-end p-2 mh-400p nw-250p overflow-auto" aria-labelledby="columnsDropdown" id="columns-menu" data-url="{link saveColumnPreferences!}">
+				<div n:snippet="columnsMenuItems">
+					<div n:foreach="$allColumns as $column => $label" class="form-check py-1">
+						{var $isChecked = isset($visibleColumns) && is_array($visibleColumns) && in_array($column, $visibleColumns)}
+						<input class="form-check-input" type="checkbox" value="{$column}" id="col-check-{$column}" n:attr="checked => $isChecked">
+						<label class="form-check-label user-select-none fs-8" for="col-check-{$column}">{$label}</label>
+					</div>
+				</div>
+			</div>
+		</div>
+		{if $user->isAllowed('Measurement', 'add')}
+			{*{control importControl}*}
+			<a n:href="Measurement:add" class="btn btn-sm btn-green ms-2"><i class="fa-solid fa-plus me-1"></i>Přidat</a>
+		{/if}
+	</div>
+</div>
+
+{snippet filterFormWrapper}
+<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+    <div class="py-2 mb-3">
+        <form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+            <div class="row g-3 align-items-end">
+                {foreach $filterConfig as $name => $config}
+                    {var $colClass = ($name === 'pond_name' || $name === 'point_name') ? 'col-12 col-md-6 col-lg-3' : 'col-12 col-md-6 col-lg-2'}
+                    <div class="{$colClass}">
+                        <label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+                        {if isset($config['type']) && $config['type'] === 'select'}
+                            {var $items = $config['items'] ?? $config['options'] ?? []}
+                            <select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" multiple data-placeholder="{$config['label']}">
+                                <option value=""></option>
+                                <option n:foreach="$items as $key => $itemVal" value="{$key}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$key, array_map('strval', $filter[$name])) : (string)$filter[$name] === (string)$key)">{$itemVal}</option>
+                            </select>
+                        {elseif isset($config['type']) && $config['type'] === 'datetime-local'}
+                            {var $rawValue = $filter[$name] ?? ''}
+                            {var $value = $rawValue}
+                            {if $rawValue}
+                                {try}
+                                    {$value = Nette\Utils\DateTime::from($rawValue)->format('Y-m-d\TH:i')}
+                                {/try}
+                            {/if}
+                            <input type="datetime-local" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$value}">
+                        {else}
+                            <input type="{$config['type'] ?? 'text'}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+                        {/if}
+                    </div>
+                {/foreach}
+                
+                <div class="col-12 col-lg-auto">
+                    <a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr"><i class="fa-solid fa-xmark me-1"></i>Resetovat</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{/snippet}
+
+<div id="chart-wrapper" n:class="$showChart ? '' : 'd-none', 'mb-3'">
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden p-3">
+		{snippet analyticsSnippet}
+		<div n:foreach="$analyticsFrames as $frame" class="position-relative mb-4 border-bottom border-light pb-3 last-child-no-border">
+			<div class="d-flex justify-content-end mb-2" n:if="count($analyticsFrames) > 1">
+				<a n:href="removeAnalyticsFrame! frame => $frame" class="btn btn-sm btn-light-green ajax">
+					<i class="fa-solid fa-trash-can"></i>
+				</a>
+			</div>
+			{control "analytics-$frame"}
+		</div>
+		<div class="text-center mt-2">
+			<a n:href="addAnalyticsFrame!" class="btn btn-sm btn-light-green ajax">
+				<i class="fa-solid fa-plus-circle me-1"></i> Přidat další graf pro srovnání
+			</a>
+		</div>
+		{/snippet}
+	</div>
+</div>
+
+<div id="map-wrapper" n:class="$showMap ? '' : 'd-none', 'mb-3'">
+	<div id="map" class="rounded-3 shadow-sm border border-light-subtle" style="height: 400px; overflow: hidden;">
+		<!-- Kontejner pro ovládací prvky v levém horním rohu -->
+        <div class="position-absolute top-0 start-0 z-3 m-3 d-flex flex-column gap-2">
+            <!-- Tlačítko pro ovládání vrstev (s menu vpravo) -->
+            <div class="dropdown dropend">
+                <button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="layersDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt vrstvy">
+                    <span class="icon-wrapper"><i class="fa-solid fa-layer-group"></i></span>
+                    <span class="spinner-wrapper d-none">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status" title="Načítání vrstev..."></span>
+                    </span>
+                </button>
+                <div class="dropdown-menu p-2" aria-labelledby="layersDropdown" id="layers-menu">
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="dynamic-ponds" id="layer-check-dynamic-ponds">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-dynamic-ponds">Vodní plochy</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="measurement-points" id="layer-check-measurement-points" checked>
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-measurement-points">Monitorovací profily</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="watercourses" id="layer-check-watercourses">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-watercourses">Vodní toky</label>
+                    </div>
+                    <hr class="my-1">
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_cadastral" id="layer-check-cadastral">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-cadastral">Katastrální mapa</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_orthophoto" id="layer-check-orthophoto">
+                        <label class="form-check-label user-select-none fs-7" for="layer-check-orthophoto">Letecká mapa</label>
+                    </div>
+                </div>
+            </div>
+		</div>
+		{include '../Components/mapLegend.latte'}
+		{include '../Components/mapTimeline.latte'}
+	</div>
+</div>
+
+<div n:snippet="list" class="ajax-list">
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+		<div class="card-body p-2 px-3">
+			<div class="table-responsive mb-0">
+				<table class="table align-middle mb-0 fs-8 list-view-table user-select-none no-copy" oncopy="return false;" oncut="return false;" onselectstart="return false;">
+					<thead class="border-bottom border-light">
+						<tr>
+							{foreach $visibleColumns as $column}
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">
+									<a n:href="this, 'sortBy' => $column, 'sortDir' => $sortBy === $column && $sortDir === 'ASC' ? 'DESC' : 'ASC'" class="ajax text-decoration-none d-inline-flex align-items-center gap-1">
+										<span>{$allColumns[$column]}</span>
+										{if $sortBy === $column}
+											<i class="fa-solid fa-sort-{$sortDir|lower}"></i>
+										{else}
+											<i class="fa-solid fa-sort opacity-50"></i>
+										{/if}
+									</a>
+								</th>
+							{/foreach}
+						</tr>
+					</thead>
+					<tbody>
+						<tr n:foreach="$measurements as $measurement">
+							<td n:foreach="$visibleColumns as $column" class="px-3">
+								{var $cellData = $measurement->$column}
+								{if is_object($cellData) && isset($cellData->value)}
+									{* Je to naměřená hodnota s informacemi o barvě *}
+									<span class="badge rounded-2 fs-8 fw-bold px-2 py-1" style="background-color: {$cellData->bgColor|noescape}; color: {$cellData->textColor|noescape};">
+										{$cellData->value|number:2,',',' '}
+									</span>
+								{elseif $column === 'point_name'}
+									<span class="fw-semibold text-dark">{$measurement->$column}</span>
+									<span n:if="!empty($measurement->point_source)" class="badge bg-white text-muted border fs-9 fw-normal ms-1" title="Zdroj dat">{$measurement->point_source}</span>
+								{elseif $column === 'pond_name'}
+									<span class="fw-semibold text-dark">{$measurement->$column}</span>
+								{elseif $column === 'measurement_time'}
+									<span class="text-muted fs-8"><i class="fa-regular fa-clock me-1"></i>{$measurement->$column|date:'d. m. Y H:i'}</span>
+								{else}
+									{$cellData}
+								{/if}
+							</td>
+						</tr>
+						<tr n:if="!$measurements">
+							<td colspan="{count($visibleColumns)}" class="text-center p-4 text-muted">Nebyly nalezeny žádné záznamy.</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<div class="d-flex justify-content-between align-items-center mt-3">
+		<div class="fs-7 text-muted">
+			{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+			{var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+			{if $paginator->itemCount > 0}
+				Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+			{else}
+				Žádné položky
+			{/if}
+		</div>
+		{control paginator}
+		{control itemsPerPageControl}
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<script>
+    let initialMeasurementPointsGeoJson = {$measurementPointsGeoJson|noescape};
+</script>
+<script>
+    let mapManager;
+    $(function() {
+        // Zákaz označování a kopírování dat z tabulky monitoringu
+        $(document).on('copy cut selectstart', '.list-view-table.no-copy', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+
+        // Uložení stavu grafů před AJAX požadavkem na přidání/odebrání grafu
+        $.nette.ext('measurement-analytics-state', {
+            before: function (xhr, settings) {
+                if (window.saveAllAnalyticsState) {
+                    window.saveAllAnalyticsState();
+                }
+            }
+        });
+
+        // Initialize MapManager for the measurement list map
+        mapManager = new MapManager('map', {
+            context: 'measurement-list',
+            wmsLayers: {$wmsLayers},
+            apiGeoJsonProxyUrl: {$apiGeoJsonProxyUrl|noescape},
+            initialMeasurementPointsGeoJson: initialMeasurementPointsGeoJson // Passed from presenter
+        });
+
+        // --- Column Visibility Logic ---
+        const columnsMenu = document.getElementById('columns-menu');
+        if (columnsMenu) {
+            $('#columns-menu input[type="checkbox"]').on('change', function() {
+                const selectedColumns = $('#columns-menu input[type="checkbox"]:checked').map(function(){ return this.value }).get();
+                $.nette.ajax({
+                    url: $('#columns-menu').data('url'),
+                    data: { columns: selectedColumns }
+                });
+            });
+        }
+
+        // --- Toggle Map/Chart Buttons ---
+        $(document).on('click', '#toggle-map-btn', function(e) {
+            e.preventDefault();
+            const btn = $(this);
+            const currentlyVisible = !$('#map-wrapper').hasClass('d-none');
+
+            $.nette.ajax({
+                url: btn.data('url'),
+                data: { visible: currentlyVisible ? 0 : 1 },
+                success: () => {
+                    $('#map-wrapper').toggleClass('d-none');
+                    btn.toggleClass('active');
+                    if (!$('#map-wrapper').hasClass('d-none')) {
+                        // If map becomes visible, ensure it's resized
+                        mapManager.map.resize();
+                    }
+                }
+            });
+        });
+
+        $(document).on('click', '#toggle-chart-btn', function(e) {
+            e.preventDefault();
+            const btn = $(this);
+            const currentlyVisible = !$('#chart-wrapper').hasClass('d-none');
+
+            $.nette.ajax({
+                url: btn.data('url'),
+                data: { visible: currentlyVisible ? 0 : 1 },
+                success: () => {
+                    $('#chart-wrapper').toggleClass('d-none');
+                    btn.toggleClass('active');
+                    window.dispatchEvent(new CustomEvent('analytics:init'));
+                }
+            });
+        });
+
+        // --- Dependent Select for Measurement Points (Edit/Add Form) ---
+        // This logic is for the Measurement:add/edit form, not default.latte,
+        // but it's often included in a common script. If it causes issues here,
+        // it should be moved to a script specific to Measurement:edit.
+        $(document).on('change', 'select[name="pond_id"]', function () {
+            var pondId = $(this).val();
+            var url = $(this).data('url');
+            var $pointSelect = $('select[name="measurement_point_id"]');
+
+            if (url && $pointSelect.length) {
+                $.nette.ajax({
+                    url: url,
+                    data: { pondId: pondId },
+                    success: function (payload) {
+                        $pointSelect.empty();
+                        $pointSelect.append('<option value="">- Vyberte monitorovací profil -</option>');
+                        if (payload.points) {
+                            $.each(payload.points, function (key, value) {
+                                $pointSelect.append('<option value="' + key + '">' + value + '</option>');
+                            });
+                        }
+                    }
+                });
+            }
+        });
+    });
+</script>
+{/block}

@@ -1,0 +1,133 @@
+{block content}
+<div class="container-fluid">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<h1 n:block="title" class="h2 mb-0">Číselníky</h1>
+		<div class="d-flex gap-2 align-items-center">
+			<span n:snippet="filterButton">
+				{var $activeFilterCount = count(array_filter($filter))}
+				<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat číselníky">
+					<i class="fa-solid fa-filter me-1"></i> Filtrovat
+					<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+				</button>
+			</span>
+			{if $user->isAllowed('Catalog', 'add')}
+				<a n:href="add" class="btn btn-sm btn-green">
+					<i class="fa-solid fa-plus me-1"></i> Přidat
+				</a>
+			{/if}
+		</div>
+	</div>
+
+	<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+		<div class="py-2 mb-3">
+			<form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+				<div class="row g-3 align-items-end">
+					<div n:foreach="$filterConfig as $name => $config" class="col-md-auto">
+						<label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+						{if isset($config['type']) && $config['type'] === 'select'}
+							{var $items = $config['items'] ?? $config['options'] ?? []}
+							<select name="{$name}[]" id="filter-{$name}" class="form-select form-select-sm tom-select" multiple data-placeholder="{$config['label']}">
+								<option value=""></option>
+								<option n:foreach="$items as $key => $itemVal" value="{$key}" n:attr="selected => isset($filter[$name]) && (is_array($filter[$name]) ? in_array((string)$key, array_map('strval', $filter[$name])) : (string)$filter[$name] === (string)$key)">{$itemVal}</option>
+							</select>
+						{else}
+							<input type="{$config['type'] ?? 'text'}" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+						{/if}
+					</div>
+
+					<div class="col-md-auto">
+						<a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr"><i class="fa-solid fa-xmark me-1"></i>Resetovat</a>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div n:snippet="list" class="ajax-list">
+		<div class="contextual-actions text-primary-emphasis mb-3">
+			<strong id="selection-counter"></strong>
+			{if $user->isAllowed('Catalog', 'delete')}
+				<div class="ms-auto">
+					<button id="bulk-delete-btn" class="btn btn-sm btn-danger" title="Smazat vybrané" data-href="{link bulkDelete!}">
+						<i class="fa-solid fa-trash"></i> Odstranit
+					</button>
+				</div>
+			{/if}
+		</div>
+
+		<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+			<div class="card-body p-2 px-3">
+				<div class="table-responsive mb-0">
+					<table class="table align-middle mb-0 fs-8 list-view-table">
+						<thead class="border-bottom border-light">
+							<tr>
+								<th class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllCatalogs" title="Vybrat vše"></th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-id, 'ID'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-name, 'Název číselníku'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-catalog_type_name, 'Typ'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-parent_name, 'Nadřazená položka'}</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr n:foreach="$catalogs as $catalog" {if $user->isAllowed('Catalog', 'edit')}data-href="{link edit $catalog->id}" style="cursor: pointer;"{/if}>
+								<td class="ps-3"><input type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="catalogIds[]" value="{$catalog->id}"></td>
+								<td class="px-3"><span class="text-muted fs-8">{$catalog->id}</span></td>
+								<td class="px-3"><span class="fw-bold text-dark fs-7">{App\Presentation\Balance\BalancePresenter::formatFishSubscripts((string)$catalog->name)|noescape}</span></td>
+								<td class="px-3"><span class="badge bg-light-green text-dark border border-white fs-9 fw-normal">{$catalogTypes[$catalog->catalog_type] ?? $catalog->catalog_type}</span></td>
+								<td class="px-3"><span class="text-muted">{$catalog->parent_name ?? '-'}</span></td>
+							</tr>
+							<tr n:if="!$catalogs">
+								<td colspan="5" class="text-center p-4 text-muted">Nebyly nalezeny žádné číselníky.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+		<div class="d-flex justify-content-between align-items-center mt-4">
+			<div class="fs-7 text-muted">
+				{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+				{var $lastItem = min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)}
+
+				{if $paginator->itemCount > 0}
+					Položky: {$firstItem} &ndash; {$lastItem} z {$paginator->itemCount}
+				{else}
+					Žádné položky
+				{/if}
+			</div>
+			{control paginator}
+			{control itemsPerPageControl}
+		</div>
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script n:syntax="off">
+$(function () {
+    initializeListView({
+        containerSelector: '.ajax-list',
+        tableSelector: '.list-view-table',
+        checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllCatalogs',
+        contextualActionsSelector: '.contextual-actions',
+        selectionCounterSelector: '#selection-counter',
+        selectionLabel: {
+            one: 'číselník vybrán',
+            few: 'číselníky vybrány',
+            many: 'číselníků vybráno'
+        },
+        bulkActions: [
+            {
+                buttonSelector: '#bulk-delete-btn',
+                confirmationMessage: 'Opravdu chcete smazat vybrané číselníky?',
+                dataKey: 'catalogIds'
+            }
+        ]
+    });
+
+});
+</script>
+{/block}

@@ -1,0 +1,755 @@
+
+{block content}
+<div class="container">
+    <div class="row g-4">
+        {* === LEVÝ SLOUPEC: DATA (1/2) === *}
+        <div class="col-lg-6 d-flex flex-column" id="pond-form-col">
+        {snippet pondDetail}
+            {form pondForm,
+                class => 'form' . ($isViewMode ? ' view-mode' : ''),
+                id => 'pond-detail-form',
+                data-center-url-template => $presenter->link('updateDependentSelects!', ['parentType' => 'economic_entity', 'parentId' => '__ID__']),
+                data-bastion-url-template => $presenter->link('updateDependentSelects!', ['parentType' => 'center', 'parentId' => '__ID__']),
+                data-orp-url-template => $presenter->link('updateDependentSelects2!', ['parentType' => 'region', 'childType' => 'orp', 'parentId' => '__ID__']),
+                data-cadastral-url-template => $presenter->link('updateDependentSelects2!', ['parentType' => 'region', 'childType' => 'cadastral', 'parentId' => '__ID__'])}
+                <div class="d-flex align-items-center mb-3">
+                    <a n:href="default" class="btn btn-sm btn-light-green me-2" title="Zpět"><i class="fa-solid fa-arrow-left"></i></a>
+
+                    {* 
+                        Nahradíme původní H1 tag přímo inputem pro název.
+                        V režimu 'view-mode' bude vypadat jako nadpis, v editačním režimu jako input.
+                        Třída 'form-control-plaintext' a 'h2' zajistí správný vzhled.
+                    *}
+                    {input name, class => 'form-control form-control-plaintext border fs-3 px-3 mb-0 w-100', placeholder => 'Zadejte název rybníka...'}
+
+                    <div class="ms-auto d-flex gap-2 ps-3">
+                        {if $isViewMode}
+                            {* 
+                                V režimu pro čtení zobrazíme AJAXové tlačítko "Upravit".
+                                Použijeme standardní n:href s třídou 'ajax' pro nette.ajax.js.
+                            *}
+                            <a n:if="$canEdit"
+                            n:href="toggleEditMode!, id => $pondId, viewMode => false"
+                            class="btn btn-sm btn-light-green ajax" 
+                            data-ajax-dynamic-href="true"
+                            title="Upravit"><i class="fa-solid fa-pencil"></i></a>
+                        {else}
+                            {* V editačním režimu zobrazíme tlačítka pro uložení a zrušení *}
+                            {input send, class => 'btn btn-sm btn-green'}
+                            {if isset($pondId)}
+                                {* Tlačítko "Zrušit" také volá AJAXově handle metodu pro přepnutí zpět do viewMode *}
+                                <a n:href="toggleEditMode!, id => $pondId, viewMode => true" class="btn btn-sm btn-light-green ajax" title="Zrušit úpravy"><i class="fa-solid fa-xmark"></i></a>
+                            {else}
+                                <a n:href="default" class="btn btn-sm btn-light-green" title="Zrušit"><i class="fa-solid fa-xmark"></i></a>
+                            {/if}
+                        {/if}
+                    </div>
+                </div>
+                <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden mb-4">
+                    <ul class="nav nav-pills px-4 pt-4" id="pondDetailTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="zakladni-tab" data-bs-toggle="tab" data-bs-target="#zakladni-tab-pane" type="button" role="tab" aria-controls="zakladni-tab-pane" aria-selected="true">Základní údaje</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="identifikacni-tab" data-bs-toggle="tab" data-bs-target="#identifikacni-tab-pane" type="button" role="tab" aria-controls="identifikacni-tab-pane" aria-selected="false">Identifikační údaje</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="technicke-tab" data-bs-toggle="tab" data-bs-target="#technicke-tab-pane" type="button" role="tab" aria-controls="technicke-tab-pane" aria-selected="false">Technické parametry</button>
+                        </li>
+                        {*<li class="nav-item" role="presentation">
+                            <button class="nav-link" id="kontakty-tab" data-bs-toggle="tab" data-bs-target="#kontakty-tab-pane" type="button" role="tab" aria-controls="kontakty-tab-pane" aria-selected="false">Kontakty</button>
+                        </li>*}
+                    </ul>
+
+                    <div class="tab-content">
+                        {* --- Záložka: Základní údaje --- *}
+                        <div class="tab-pane fade show active p-4" id="zakladni-tab-pane" role="tabpanel" aria-labelledby="zakladni-tab" tabindex="0">
+                            <div class="row g-3">
+                                {if !$isViewMode || ($isViewMode && $form['hydrological_number']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input hydrological_number, class => 'form-control'}{label hydrological_number /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['pond_system']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input pond_system, class => 'form-control'}{label pond_system /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['use_case']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input use_case, class => 'form-select tom-select'}{label use_case /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['water_mode']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input water_mode, class => 'form-select tom-select'}{label water_mode /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['economic_entity']->value)}
+                                    <div class="col-md-6">
+                                        <div n:snippet="economicEntityWrapper" class="form-floating">{input economic_entity, class => 'form-select tom-select'}{label economic_entity /}</div>
+                                    </div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['center']->value)}
+                                    <div class="col-md-6">
+                                        <div n:snippet="centerWrapper" class="form-floating">{input center, class => 'form-select tom-select'}{label center /}</div>
+                                    </div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['bastion']->value)}
+                                    <div class="col-md-6">
+                                        <div n:snippet="bastionWrapper" class="form-floating">{input bastion, class => 'form-select tom-select'}{label bastion /}</div>
+                                    </div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['protected_area']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input protected_area, class => 'form-select tom-select'}{label protected_area /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['note']->value)}
+                                    <div class="col-12"><div class="form-floating">{input note, class => 'form-control', style => 'height: max-content'}{label note /}</div></div>
+                                {/if}
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade p-4" id="identifikacni-tab-pane" role="tabpanel" aria-labelledby="identifikacni-tab" tabindex="0">
+                            <div class="row g-3">
+                                {if !$isViewMode || ($isViewMode && $form['region']->value)}
+                                    <div class="col-md-6">
+                                        <div n:snippet="regionWrapper" class="form-floating">{input region, class => 'form-select tom-select'}{label region /}</div>
+                                    </div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['orp']->value)}
+                                    <div class="col-md-6">
+                                        <div n:snippet="orpWrapper" class="form-floating">{input orp, class => 'form-select tom-select'}{label orp /}</div>
+                                    </div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['cadastral']->value)}
+                                    <div class="col-12">
+                                        <div n:snippet="cadastralWrapper" class="form-floating">
+                                            {input cadastral, class => 'form-select tom-select'}
+                                            {label cadastral /}
+                                        </div>
+                                    </div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['land_owner']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input land_owner, class => 'form-control'}{label land_owner /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['parcel_number']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input parcel_number, class => 'form-control'}{label parcel_number /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['catchment']->value)}
+                                    <div class="col-12"><div class="form-floating">{input catchment, class => 'form-select tom-select'}{label catchment /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['watercourse']->value)}
+                                    <div class="col-12"><div class="form-floating">{input watercourse, class => 'form-select tom-select'}{label watercourse /}</div></div>
+                                {/if}
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade p-4" id="technicke-tab-pane" role="tabpanel" aria-labelledby="technicke-tab" tabindex="0">
+                            <div class="row g-3">
+                                {if !$isViewMode || ($isViewMode && $form['area_pond']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input area_pond, class => 'form-control'}{label area_pond /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['area_cadastral']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input area_cadastral, class => 'form-control'}{label area_cadastral /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['volume_storage']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input volume_storage, class => 'form-control'}{label volume_storage /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['altitude_storage']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input altitude_storage, class => 'form-control'}{label altitude_storage /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['volume_max']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input volume_max, class => 'form-control'}{label volume_max /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['altitude_max']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input altitude_max, class => 'form-control'}{label altitude_max /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['osm_id']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input osm_id, class => 'form-control'}{label osm_id /}</div></div>
+                                {/if}
+                                {if !$isViewMode || ($isViewMode && $form['zabaged_id']->value)}
+                                    <div class="col-md-6"><div class="form-floating">{input zabaged_id, class => 'form-control'}{label zabaged_id /}</div></div>
+                                {/if}
+                            </div>
+                        </div>
+
+                        {* --- Záložka: Kontakty --- *}
+                        {*<div class="tab-pane fade p-4" id="kontakty-tab-pane" role="tabpanel" aria-labelledby="kontakty-tab" tabindex="0">
+                            {if !$isViewMode || ($isViewMode && $form['contacts']->getValues())}
+                                <div n:multiplier="contacts" class="contact-group border p-3 mb-3 rounded position-relative bg-light-subtle">
+                                    <div class="row g-3">
+                                        <div class="col-md-5">
+                                            {label contact /}
+                                            {input contact, class => 'form-select tom-select'}
+                                        </div>
+                                        <div class="col-md-5">
+                                            {label role /}
+                                            {input role, class => 'form-select tom-select'}
+                                        </div>
+                                        <div class="col-md-1 d-flex align-items-end">
+                                            <span class="multiplier-control">
+                                                {multiplier:remove}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {/if}
+                            {if !$isViewMode}
+                                {multiplier:add contacts}
+                            {/if}
+                        </div>*}
+                    </div>
+                </div>
+            {/form}
+        {/snippet}
+        </div>
+        {* === PRAVÝ SLOUPEC: WIDGETY (1/2) === *}
+        <div class="col-lg-6 d-flex flex-column" id="pond-widgets-col">
+            {snippet widgetTabsSnippet}
+                <div class="d-flex justify-content-between align-items-center mx-2 mt-2 mb-4">
+                    <ul class="nav nav-pills flex-wrap" id="widgetTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link {if $activeWidgetTab === 'mapa-widget-tab'}active{/if}" id="mapa-widget-tab" data-bs-toggle="tab" data-bs-target="#mapa-widget-pane" type="button" role="tab" aria-controls="mapa-widget-pane" aria-selected="true">Mapa</a>
+                        </li>
+                        {if isset($pondId)}
+                            <li class="nav-item" role="presentation">
+                                <a n:href="loadDocumentWidget!, id => $pondId, viewMode => $isViewMode ? 1 : 0"
+                                    class="nav-link ajax {if $activeWidgetTab === 'dokumenty-widget-tab'}active{/if}"
+                                    id="dokumenty-widget-tab" data-bs-toggle="tab"
+                                    data-bs-target="#dokumenty-widget-pane" role="tab"
+                                    aria-controls="dokumenty-widget-pane" aria-selected="false">Dokumenty</a>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <a n:href="loadEutrofizaceWidget!, id => $pondId"
+                                    class="nav-link ajax {if $activeWidgetTab === 'eutrofizace-widget-tab'}active{/if}"
+                                    id="eutrofizace-widget-tab" data-bs-toggle="tab"
+                                    data-bs-target="#eutrofizace-widget-pane" role="tab"
+                                    aria-controls="eutrofizace-widget-pane" aria-selected="false">Eutrofizace</a>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <a n:href="loadMonitoringHistoryWidget!, id => $pondId"
+                                    class="nav-link ajax {if $activeWidgetTab === 'monitoring-history-widget-tab'}active{/if}"
+                                    id="monitoring-history-widget-tab" data-bs-toggle="tab"
+                                    data-bs-target="#monitoring-history-widget-pane" role="tab"
+                                    aria-controls="monitoring-history-widget-pane" aria-selected="false">Monitoring</a>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <a n:href="loadAnalyticsWidget!, id => $pondId"
+                                    class="nav-link ajax {if $activeWidgetTab === 'analytics-widget-tab'}active{/if}"
+                                    id="analytics-widget-tab" data-bs-toggle="tab"
+                                    data-bs-target="#analytics-widget-pane" role="tab"
+                                    aria-controls="analytics-widget-pane" aria-selected="false">Analýza dat</a>
+                            </li>
+                        {/if}
+                    </ul>
+                    <div class="ms-2">
+                        <button type="button" class="btn btn-sm btn-light-green" id="toggle-widgets-expand-btn" title="Zvětšit panel na celou šířku">
+                            <i class="fa-solid fa-expand" id="widgets-expand-icon"></i>
+                        </button>
+                    </div>
+                </div>
+            {/snippet}
+            <div class="tab-content mb-4">
+                <div class="tab-pane fade {if $activeWidgetTab === 'mapa-widget-tab'}show active{/if}" id="mapa-widget-pane" role="tabpanel" aria-labelledby="mapa-widget-tab" tabindex="0">
+                    <div id="detail-map-container" class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden" style="height: 400px; position: relative;"
+                         data-pond-osm-id="{$pondOsmId ?? ''}"
+                         data-api-geojson-url="{$apiGeoJsonProxyUrl}"
+                         data-wq-data-url="{$wqDataProxyUrl}"
+                         data-dates-list-url="{$datesListProxyUrl}"
+                         data-measurement-points="{json_encode($measurementPointsGeoJson)}">
+                        {* Ovládací prvky mapy, zkopírováno z dashboardu *}
+                        <div class="position-absolute m-3 z-3 d-flex flex-column align-items-start">
+                            <div class="d-flex flex-column gap-1">
+                                <div class="dropdown dropend">
+                                    <button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="detail-layers-dropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt vrstvy">
+                                        <span class="icon-wrapper"><i class="fa-solid fa-layer-group"></i></span>
+                                        <span class="spinner-wrapper d-none"><span class="spinner-border spinner-border-sm text-primary" role="status" title="Načítání vrstev..."></span></span>
+                                    </button>
+                                    <div class="dropdown-menu p-2" aria-labelledby="detail-layers-dropdown">
+                                        <div class="form-check"><input class="form-check-input layer-toggle-check" type="checkbox" value="dynamic-ponds" id="layer-check-dynamic-ponds"><label class="form-check-label user-select-none fs-7" for="layer-check-dynamic-ponds">Vodní plochy</label></div>
+                                        <div class="form-check"><input class="form-check-input layer-toggle-check" type="checkbox" value="watercourses" id="layer-check-watercourses"><label class="form-check-label user-select-none fs-7" for="layer-check-watercourses">Vodní toky</label></div>
+                                        <hr class="my-1">
+                                        <div class="form-check">
+                                            <input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_cadastral" id="layer-check-cadastral">
+                                            <label class="form-check-label user-select-none fs-7" for="layer-check-cadastral">Katastrální mapa</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_orthophoto" id="layer-check-orthophoto">
+                                            <label class="form-check-label user-select-none fs-7" for="layer-check-orthophoto">Letecká mapa</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                 <button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="detail-toggle-eutro-btn" title="Spustit / Zavřít Eutrofizaci (Chl-a)">
+                                     <i id="detail-toggle-eutro-icon" class="fa-solid fa-droplet"></i>
+                                 </button>
+                            </div>
+                        </div>
+                        {include '../Components/mapLegend.latte', isDetail: true}
+                        {include '../Components/mapTimeline.latte', isDetail: true}
+                    </div>
+                </div>
+                {if isset($pondId)}
+                    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden tab-pane fade {if $activeWidgetTab === 'dokumenty-widget-tab'}show active{/if}" id="dokumenty-widget-pane" role="tabpanel" aria-labelledby="dokumenty-widget-tab" tabindex="0">
+                        {snippet documentWidgetSnippet}
+                            {control documentWidget}
+                        {/snippet}
+                    </div>
+                    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden tab-pane fade {if $activeWidgetTab === 'eutrofizace-widget-tab'}show active{/if}" id="eutrofizace-widget-pane" role="tabpanel" aria-labelledby="eutrofizace-widget-tab" tabindex="0">
+                        {snippet eutrofizaceWidgetSnippet}
+                            {if !isset($stats)}
+                            {* Skeleton loader for Eutrophication stats *}
+                            <div class="p-3">
+                                <div class="p-3 rounded-3 bg-light-green border border-white mb-3">
+                                    <div class="skeleton rounded mb-2" style="width: 160px; height: 16px;"></div>
+                                    <div class="row g-2">
+                                        {for $i = 0; $i < 3; $i++}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 border border-light">
+                                                    <div class="skeleton rounded mb-1" style="width: 70px; height: 12px;"></div>
+                                                    <div class="skeleton rounded" style="width: 90px; height: 20px;"></div>
+                                                </div>
+                                            </div>
+                                        {/for}
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    {for $i = 0; $i < 5; $i++}
+                                        <div class="bg-light-green p-2 px-3 rounded-3 border border-white">
+                                            <div class="skeleton rounded" style="width: 100%; height: 24px;"></div>
+                                        </div>
+                                    {/for}
+                                </div>
+                            </div>
+                            {elseif empty($stats)}
+                                <div class="p-4 text-center text-muted">
+                                    <i class="fa-solid fa-satellite fs-2 text-green mb-2 d-block opacity-50"></i>
+                                    <div>Pro tento rybník nebyly za poslední rok nalezeny žádné satelitní hodnoty Chl-a.</div>
+                                </div>
+                            {else}
+                                <div class="p-3">
+                                    {* 1. Horní indikátory Eutrofizace *}
+                                    <div class="p-3 rounded-3 bg-light-green border border-white mb-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <i class="fa-solid fa-water text-green me-2"></i>
+                                            <span class="text-uppercase fs-8 fw-bold text-muted">Přehled eutrofizace (Chl-a)</span>
+                                            <i class="fa-solid fa-circle-info text-muted ms-2 fs-8" role="button" tabindex="0" title="Hodnota je stanovena jako medián hodnot (bodů) získaných pro vodní nádrž v konkrétním termínu. Hodnota vyjadřuje střední hodnotu koncentrace chlorofylu-a pro daný parametr pro plochu nádrže."></i>
+                                        </div>
+                                        <div class="row g-2">
+                                            {* Poslední snímek *}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                        <span class="fw-medium">Poslední snímek</span>
+                                                        <i class="fa-solid fa-satellite text-green"></i>
+                                                    </div>
+                                                    <div class="d-flex flex-wrap align-items-baseline gap-1">
+                                                        <span class="fs-6 fw-bold text-dark">
+                                                            {$stats[0]['date']|date:'d. m. Y'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {* Poslední hodnota *}
+                                            {var $latestChla = (float)$stats[0]['median']}
+                                            {var $latestBg = $presenter->getChlaColor($latestChla)}
+                                            {var $latestTx = $presenter->getChlaTextColor($latestBg)}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                        <span class="fw-medium" title="Medián hodnot bodů pro celou plochu nádrže k datu posledního snímku">Aktuální Chl-a</span>
+                                                        <i class="fa-solid fa-droplet text-green"></i>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-1">
+                                                        <span class="badge rounded-2 fs-7 fw-bold px-2 py-1" style="background-color: {$latestBg|noescape}; color: {$latestTx|noescape};">
+                                                            {$latestChla|number:1,',',' '}
+                                                        </span>
+                                                        <span class="fs-9 text-muted">µg/l</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {* Celkem snímků *}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                        <span class="fw-medium">Satelitní data</span>
+                                                        <i class="fa-regular fa-calendar-days text-green"></i>
+                                                    </div>
+                                                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                                                        <span class="fs-6 fw-bold text-dark">{count($stats)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {* 2. Seznam jednotlivých satelitních měření *}
+                                    <div class="d-flex flex-column gap-2 mh-400p overflow-auto pe-1">
+                                        {foreach $stats as $stat}
+                                            {var $chlaValue = (float)$stat['median']}
+                                            {var $bgColor = $presenter->getChlaColor($chlaValue)}
+                                            {var $textColor = $presenter->getChlaTextColor($bgColor)}
+                                            <div class="bg-light-green p-2 px-3 rounded-3 border border-white">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <i class="fa-regular fa-calendar-days text-green fs-8"></i>
+                                                        <span class="fw-bold fs-7 text-dark">{$stat['date']|date:'d. m. Y'}</span>
+                                                        <span n:if="isset($stat['count_percent'])" class="badge bg-white text-muted border fs-9 fw-normal" title="Pokrytí vodní plochy snímkem">
+                                                            {$stat['count_percent']|number:0,',',' '} % pokrytí
+                                                        </span>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-1">
+                                                        <span class="badge rounded-2 fs-8 fw-bold px-2 py-1" style="background-color: {$bgColor|noescape}; color: {$textColor|noescape}; min-width: 55px; text-align: center;">
+                                                            {$chlaValue|number:2,',',' '}
+                                                        </span>
+                                                        <span class="fs-9 text-muted">µg/l</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {/foreach}
+                                    </div>
+                                </div>
+                            {/if}
+                        {/snippet}
+                    </div>
+                    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden tab-pane fade {if $activeWidgetTab === 'monitoring-history-widget-tab'}show active{/if}" id="monitoring-history-widget-pane" role="tabpanel" aria-labelledby="monitoring-history-widget-tab" tabindex="0">
+                        {snippet monitoringHistoryWidgetSnippet}
+                            {if !isset($monitoringHistory)}
+                            {* Skeleton loader ve stejném stylu jako Balance *}
+                            <div class="p-3">
+                                <div class="p-3 rounded-3 bg-light-green border border-white mb-3">
+                                    <div class="skeleton rounded mb-2" style="width: 160px; height: 16px;"></div>
+                                    <div class="row g-2">
+                                        {for $i = 0; $i < 3; $i++}
+                                            <div class="col-md-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 border border-light">
+                                                    <div class="skeleton rounded mb-1" style="width: 80px; height: 12px;"></div>
+                                                    <div class="skeleton rounded" style="width: 120px; height: 20px;"></div>
+                                                </div>
+                                            </div>
+                                        {/for}
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-column gap-2">
+                                    {for $i = 0; $i < 3; $i++}
+                                        <div class="bg-light-green p-3 rounded-3 border border-white">
+                                            <div class="skeleton rounded mb-2" style="width: 140px; height: 16px;"></div>
+                                            <div class="skeleton rounded" style="width: 100%; height: 36px;"></div>
+                                        </div>
+                                    {/for}
+                                </div>
+                            </div>
+                            {elseif empty($monitoringHistory['data'])}
+                                <div class="p-4 text-center text-muted">
+                                    <i class="fa-solid fa-flask-vial fs-2 text-green mb-2 d-block opacity-50"></i>
+                                    <div>Pro tento rybník nebyla nalezena žádná historická měření.</div>
+                                    <a n:href="Measurement:add, default_pond_id => $pondId" class="btn btn-sm btn-light-green mt-3">
+                                        <i class="fa-solid fa-plus me-1"></i> Zadat nové měření
+                                    </a>
+                                </div>
+                            {else}
+                                <div class="p-3">
+                                    {* 1. Horní indikátory monitoringu (stejný styl jako Indikátory hospodaření v Balance) *}
+                                    <div class="p-3 rounded-3 bg-light-green border border-white mb-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <i class="fa-solid fa-chart-line text-green me-2"></i>
+                                            <span class="text-uppercase fs-8 fw-bold text-muted">Přehled monitoringu vody</span>
+                                        </div>
+                                        <div class="row g-2">
+                                            {* Poslední měření *}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                        <span class="fw-medium">Poslední měření</span>
+                                                        <i class="fa-regular fa-calendar-check text-green"></i>
+                                                    </div>
+                                                    <div class="d-flex flex-wrap align-items-baseline gap-1">
+                                                        <span class="fs-6 fw-bold text-dark">
+                                                            {$monitoringHistory['latestDate'] ?? '-'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {* Počet aktivních profilů *}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                        <span class="fw-medium">Monitorovací profily</span>
+                                                        <i class="fa-solid fa-location-dot text-green"></i>
+                                                    </div>
+                                                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                                                        <span class="fs-6 fw-bold text-dark">{$monitoringHistory['pointCount']}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {* Celkem záznamů *}
+                                            <div class="col-sm-4 col-12">
+                                                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                                                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                                                        <span class="fw-medium">Historie odběrů</span>
+                                                        <i class="fa-solid fa-flask-vial text-green"></i>
+                                                    </div>
+                                                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                                                        <span class="fs-6 fw-bold text-dark">{$monitoringHistory['totalCount']}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {* 2. Seznam měření podle profilů a datumů (stejný styl jako skupiny a karty v Balance) *}
+                                    <div class="d-flex flex-column gap-2 mh-400p overflow-auto pe-1">
+                                        {foreach $monitoringHistory['data'] as $record}
+                                            <div class="bg-light-green p-2 px-3 rounded-3 border border-white">
+                                                <div class="fw-bold fs-7 mb-2 border-bottom border-white pb-1 d-flex justify-content-between align-items-center">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="text-dark">
+                                                            <i class="fa-solid fa-location-dot text-green me-1"></i>{$record['point_name']}
+                                                        </span>
+                                                        <span n:if="!empty($record['point_source'])" class="badge bg-white text-muted border fs-9 fw-normal">
+                                                            {$record['point_source']}
+                                                        </span>
+                                                    </div>
+                                                    <div class="text-muted fs-8 fw-semibold">
+                                                        <i class="fa-regular fa-clock me-1"></i>{$record['formatted_time']}
+                                                    </div>
+                                                </div>
+
+                                                {* Mřížka naměřených veličin jako bílé dlaždice (2 sloupce v rámci 50% widgetu) *}
+                                                {if !empty($record['values'])}
+                                                    <div class="row g-2">
+                                                        {foreach $record['values'] as $val}
+                                                            <div class="col-md-6 col-12">
+                                                                <div class="bg-white py-1 px-2 rounded-2 border border-light h-100 d-flex justify-content-between align-items-center gap-2">
+                                                                    <span class="text-secondary fs-8 fw-medium text-truncate" title="{$val->unit_name}">
+                                                                        {$val->unit_name}
+                                                                    </span>
+                                                                    <span class="badge rounded-2 fs-8 fw-bold px-2 py-1 flex-shrink-0 text-nowrap" style="background-color: {$val->bgColor|noescape}; color: {$val->textColor|noescape}; min-width: 50px; text-align: center;">
+                                                                        {$val->value|number:2,',',' '}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        {/foreach}
+                                                    </div>
+                                                {else}
+                                                    <span class="text-muted fs-8 opacity-75">Žádné naměřené veličiny k tomuto záznamu.</span>
+                                                {/if}
+                                            </div>
+                                        {/foreach}
+                                    </div>
+                                </div>
+                            {/if}
+                        {/snippet}
+                    </div>
+                    <div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden tab-pane fade {if $activeWidgetTab === 'analytics-widget-tab'}show active{/if}" id="analytics-widget-pane" role="tabpanel" aria-labelledby="analytics-widget-tab" tabindex="0">
+                        <div class="p-3">
+                            {snippet analyticsWidgetSnippet}
+                                <div n:foreach="$analyticsFrames as $frame" class="position-relative mb-4 border-bottom pb-3 last-child-no-border">
+                                    <div class="d-flex justify-content-end mb-2" n:if="count($analyticsFrames) > 1">
+                                        <a n:href="removeAnalyticsFrame! frame => $frame" class="btn btn-sm btn-light-green ajax" title="Odstranit srovnání">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </a>
+                                    </div>
+                                    {control "analytics-$frame"}
+                                </div>
+                                <div class="text-center mt-2">
+                                    <a n:href="addAnalyticsFrame!" class="btn btn-sm btn-light-green ajax">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Přidat další graf pro srovnání
+                                    </a>
+                                </div>
+                            {/snippet}
+                        </div>
+                    </div>
+                {/if}
+            </div>
+        </div>
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<script>
+        // --- Form Logic: TomSelect and Dependent Selects ---
+    const initPondForm = function() {
+        const formElement = document.getElementById('pond-detail-form');
+        if (!formElement) return;
+
+        const isView = formElement.classList.contains('view-mode');
+
+        const urlTemplates = {
+            center: formElement.dataset.centerUrlTemplate,
+            bastion: formElement.dataset.bastionUrlTemplate,
+            orp: formElement.dataset.orpUrlTemplate,
+            cadastral: formElement.dataset.cadastralUrlTemplate
+        };
+
+        const tomSelectInstances = {};
+        const createTomSelect = (element, extraConfig = {}) => {
+            if (element && !element.tomselect) {
+                const defaultConfig = { 
+                    create: false, 
+                    sortField: { field: "text", direction: "asc" },
+                    placeholder: isView ? '' : (element.getAttribute('placeholder') || 'Vyberte...')
+                };
+                const ts = new TomSelect(element, Object.assign(defaultConfig, extraConfig));
+                if (isView && ts.control_input) {
+                    ts.control_input.placeholder = '';
+                    ts.control_input.style.display = 'none';
+                }
+                return ts;
+            }
+            return element ? element.tomselect : null;
+        };
+
+        formElement.querySelectorAll('.tom-select').forEach(el => {
+            let config = {};
+            if (el.multiple) {
+                config = { plugins: ['remove_button'] };
+            }
+            tomSelectInstances[el.name] = createTomSelect(el, config);
+        });
+
+        const updateDependentSelect = async (selectInstance, urlTemplate, parentId, clearAlso = []) => {
+            if (!selectInstance) return;
+            const selectedValue = selectInstance.getValue();
+            selectInstance.clear();
+            selectInstance.clearOptions();
+            selectInstance.disable();
+
+            if (!parentId) {
+                clearAlso.forEach(instance => { if (instance) { instance.clear(); instance.clearOptions(); instance.disable(); } });
+                return;
+            }
+
+            try {
+                const url = urlTemplate.replace('__ID__', parentId);
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`Network error`);
+                const data = await response.json();
+                const options = Object.entries(data.items || {}).map(([id, name]) => ({ value: id, text: name }));
+                selectInstance.addOptions(options);
+                selectInstance.enable();
+                if (options.some(opt => opt.value === selectedValue)) {
+                    selectInstance.setValue(selectedValue, true);
+                }
+            } catch (error) {
+                console.error('Failed to load options:', error);
+                selectInstance.enable();
+            }
+            clearAlso.forEach(instance => { if (instance) { instance.clear(); instance.clearOptions(); instance.disable(); } });
+        };
+
+        if (tomSelectInstances['economic_entity']) {
+            tomSelectInstances['economic_entity'].on('change', (val) => updateDependentSelect(tomSelectInstances['center'], urlTemplates.center, val, [tomSelectInstances['bastion']]));
+        }
+        if (tomSelectInstances['center']) {
+            tomSelectInstances['center'].on('change', (val) => updateDependentSelect(tomSelectInstances['bastion'], urlTemplates.bastion, val));
+        }
+        if (tomSelectInstances['region']) {
+            tomSelectInstances['region'].on('change', (val) => {
+                updateDependentSelect(tomSelectInstances['orp'], urlTemplates.orp, val);
+                updateDependentSelect(tomSelectInstances['cadastral'], urlTemplates.cadastral, val);
+            });
+        }
+    };
+
+    // --- Active Tab Preservation (for AJAX) ---
+    const setupTabPreservation = () => {
+        document.querySelectorAll('a[data-ajax-dynamic-href="true"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const activeTab = document.querySelector('#widgetTabs .nav-link.active');
+                if (activeTab) {
+                    const url = new URL(this.href);
+                    url.searchParams.set('activeWidgetTab', activeTab.id);
+                    this.href = url.toString();
+                }
+            });
+        });
+    };
+
+    $(function() {
+        // Uložení stavu grafů před AJAX požadavkem na přidání/odebrání grafu
+        $.nette.ext('pond-analytics-state', {
+            before: function (xhr, settings) {
+                if (window.saveAllAnalyticsState) {
+                    window.saveAllAnalyticsState();
+                }
+            }
+        });
+
+        // Init Form and AJAX logic
+        initPondForm();
+        setupTabPreservation();
+        $.nette.ext('initPondForm', { success: function() { initPondForm(); setupTabPreservation(); } });
+
+        // Init Map logic
+        const mapTab = document.getElementById('mapa-widget-tab');
+        if (mapTab) {
+            mapTab.addEventListener('shown.bs.tab', () => {
+                if (!window.mapManager) {
+                    window.mapManager = new MapManager('detail-map-container', {
+                        context: 'pond-detail',
+                        wmsLayers: {$wmsLayers},
+                        pondOsmId: {$pondOsmId},
+                        apiGeoJsonProxyUrl: {$apiGeoJsonProxyUrl},
+                        wqDataProxyUrl: {$wqDataProxyUrl},
+                        datesListProxyUrl: {$datesListProxyUrl},
+                        initialMeasurementPointsGeoJson: {$measurementPointsGeoJson}
+                    });
+                } else {
+                    window.mapManager.map.resize();
+                }
+            });
+            if (mapTab.classList.contains('active')) {
+                mapTab.dispatchEvent(new Event('shown.bs.tab'));
+            }
+        }
+
+        // Obsluha roztažení / zmenšení widgetů (grafy, mapa) na celou šířku obrazovky
+        const updateExpandButtonIcon = () => {
+            const widgetsCol = document.getElementById('pond-widgets-col');
+            const icon = document.getElementById('widgets-expand-icon');
+            const btn = document.getElementById('toggle-widgets-expand-btn');
+            if (!widgetsCol || !icon || !btn) return;
+            const isExpanded = widgetsCol.classList.contains('col-12');
+            icon.className = isExpanded ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+            btn.title = isExpanded ? 'Zmenšit panel (zobrazit formulář)' : 'Zvětšit panel na celou šířku';
+        };
+
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('#toggle-widgets-expand-btn');
+            if (!btn) return;
+            const formCol = document.getElementById('pond-form-col');
+            const widgetsCol = document.getElementById('pond-widgets-col');
+            if (!formCol || !widgetsCol) return;
+
+            const isExpanded = widgetsCol.classList.contains('col-12');
+            if (isExpanded) {
+                widgetsCol.classList.remove('col-12');
+                widgetsCol.classList.add('col-lg-6');
+                formCol.classList.remove('d-none');
+            } else {
+                formCol.classList.add('d-none');
+                widgetsCol.classList.remove('col-lg-6');
+                widgetsCol.classList.add('col-12');
+            }
+            updateExpandButtonIcon();
+
+            // Vynutit překreslení a přizpůsobení velikosti grafu i mapy po změně rozměrů
+            setTimeout(() => {
+                window.dispatchEvent(new Event('resize'));
+                window.dispatchEvent(new CustomEvent('analytics:init'));
+                if (window.mapManager && window.mapManager.map) {
+                    window.mapManager.map.resize();
+                }
+            }, 100);
+        });
+
+        $.nette.ext('updateExpandIcon', {
+            success: function() {
+                updateExpandButtonIcon();
+            }
+        });
+    });
+</script>
+{/block}

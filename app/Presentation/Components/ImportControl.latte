@@ -1,0 +1,133 @@
+{snippet importForm}
+<a href="#" class="btn btn-sm btn-light-green" data-bs-toggle="modal" data-bs-target="#importModal-{$module}">
+    <i class="fa-solid fa-file-import me-1"></i>Import
+</a>
+
+<div class="modal fade" id="importModal-{$module}" tabindex="-1" aria-labelledby="importModalLabel-{$module}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="importModalLabel-{$module}">Import dat: {if $module === 'Measurement'}Monitoring{elseif $module === 'Balance'}Rybníkář{elseif $module === 'BalanceConstant'}Bilanční konstanty{else}{$module}{/if}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Podporované formáty: <strong>Excel (.xlsx)</strong> a <strong>CSV</strong></span>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#importHelp-{$module}" aria-expanded="false" aria-controls="importHelp-{$module}">
+                        <i class="fa-solid fa-circle-question"></i>
+                    </button>
+                </div>
+
+                <div class="collapse mb-3" id="importHelp-{$module}">
+                    <div class="card card-body bg-light border-0 p-3 fs-8">
+                        <h6 class="fw-bold mb-2 fs-7">Struktura souboru pro import</h6>
+                        {if $module === 'Measurement'}
+                            <p class="text-muted mb-2">První sloupec musí být <strong>Čas</strong> (formát <code>d.m.Y H:i:s</code>). Následující sloupce musí mít v hlavičce název měřené veličiny (např. "Externí teplota [°C]").</p>
+                        {elseif $module === 'Balance'}
+                            <p class="text-muted mb-2">První sloupec musí být <strong>Rok</strong> (např. 2024). Následující sloupce mají formát <code>Skupina > Položka</code> (např. "Přikrmování > Druh", "Obsádka > Celk. hmotnost [kg/rok]"). Výpočtové hodnoty (Pcelk, kg/ha apod.) se po importu dopočítají automaticky.</p>
+                        {elseif $module === 'BalanceConstant'}
+                            <p class="text-muted mb-2">První sloupec obsahuje název položky číselníku (např. <strong>pšenice</strong> nebo <strong>ječmen</strong>). Následující sloupce mají v hlavičce název konstanty (např. "Přikrmování > Pcelk [g/kg]").</p>
+                        {/if}
+
+                        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                            <span class="small fw-bold text-muted w-100 mb-1"><i class="fa-solid fa-download me-1"></i>Stáhnout vzorovou šablonu:</span>
+                            <a n:href="downloadTemplate! format => 'xlsx'" class="btn btn-sm btn-outline-success">
+                                <i class="fa-solid fa-file-excel me-1"></i>Excel (.xlsx)
+                            </a>
+                            <a n:href="downloadTemplate! format => 'csv'" class="btn btn-sm btn-outline-secondary">
+                                <i class="fa-solid fa-file-csv me-1"></i>CSV
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {snippet importFormContent}
+                    {form importForm, class => 'ajax'}
+                        <ul class="list-unstyled text-danger" n:if="$form->hasErrors()">
+                            <li n:foreach="$form->getErrors() as $error">{$error}</li>
+                        </ul>
+
+                        <div class="mb-3 form-floating" n:if="isset($form['pond_id'])">
+                            {input pond_id, class => 'form-select tom-select', data-tomselect-options => json_encode(['create' => false, 'sortField' => ['field' => 'text', 'direction' => 'asc']])}
+                            {label pond_id /}
+                        </div>
+                        <div class="mb-3 form-floating" n:if="isset($form['coordinates_gps'])">
+                            {input coordinates_gps, class => 'form-control', placeholder => ' '}
+                            {label coordinates_gps /}
+                        </div>
+
+                        <div class="mb-3 form-floating">
+                            {input file, class => 'form-control', placeholder => ' '}
+                            {label file /}
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button n:name="send" class="btn btn-green d-flex align-items-center">
+                                <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                                <span class="button-text">Importovat</span>
+                            </button>
+                        </div>
+                    {/form}
+                {/snippet}
+            </div>
+        </div>
+    </div>
+</div>
+{/snippet}
+<script>
+    // Předáme název modulu z Latte do globální JS proměnné (nebo lépe do proměnné s omezeným scope).
+    // Tento blok nemá n:syntax="off", takže Latte proměnnou {$module} správně zpracuje.
+    window.importControlModule = {$module};
+</script>
+<script n:syntax="off">
+(function () {
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalId = `importModal-${window.importControlModule}`;
+        const modal = document.getElementById(modalId);
+
+        if (!modal) return;
+
+        let initialized = false;
+
+        modal.addEventListener('shown.bs.modal', function () {
+            initTomSelect(modal);
+
+            if (initialized) return;
+
+            const form = modal.querySelector('form');
+            const button = modal.querySelector('button[name="send"]');
+
+            if (!form || !button) return;
+
+            const spinner = button.querySelector('.spinner-border');
+            const text = button.querySelector('.button-text');
+
+            button.addEventListener('click', function (e) {
+                e.preventDefault(); // zastaví okamžitý submit
+
+                // UI změny
+                button.disabled = true;
+                spinner.classList.remove('d-none');
+                text.textContent = 'Importuji...';
+
+                // necháme browser vykreslit změny
+                requestAnimationFrame(() => {
+                    form.submit(); // ruční submit
+                });
+            });
+
+            initialized = true;
+        });
+    });
+
+    function initTomSelect(container) {
+        const select = container.querySelector('.tom-select');
+        if (!select || select.tomselect || typeof TomSelect === 'undefined') return;
+
+        const options = select.dataset.tomselectOptions
+            ? JSON.parse(select.dataset.tomselectOptions)
+            : {};
+
+        new TomSelect(select, options);
+    }
+})();
+</script>

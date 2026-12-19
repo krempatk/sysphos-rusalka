@@ -1,0 +1,160 @@
+{block content}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 n:block="title" class="h2 mb-0">Bilanční konstanty</h1>
+    <div class="ms-auto d-flex align-items-center gap-2">
+        <small id="saveIndicator" class="text-muted fs-8 d-none">
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>Ukládám...
+        </small>
+        <span id="saveSuccess" class="text-green fw-semibold fs-8 d-none"><i class="fa-solid fa-check-circle me-1"></i> Uloženo</span>
+        {control importControl}
+    </div>
+</div>
+
+<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden mb-5">
+    <div class="card-body p-4">
+        <p class="text-muted mb-4 fs-8">Zde můžete nastavit globální konstanty a koeficienty používané při bilančních výpočtech (např. koeficienty fosforu).</p>
+
+        <form n:name="constantsForm" class="form-horizontal">
+            <div class="errors" n:if="$form->hasErrors()">
+                <div n:foreach="$form->errors as $error" class="alert alert-danger">{$error}</div>
+            </div>
+
+            <div class="card bg-light-green border border-white rounded-3 p-3 mb-4 shadow-xs">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-fish text-green fs-5"></i>
+                            <h5 class="fs-7 fw-bold text-dark mb-0">Globální rozsah fosforu pro ryby (Min &ndash; Max)</h5>
+                            <span class="badge bg-white text-green border border-success-subtle fs-9">Mezikrok pro výpočty</span>
+                        </div>
+                        <p class="text-muted fs-8 mb-0 mt-1">
+                            Vyplněná konstanta u konkrétního druhu ryby níže má vždy přednost (výpočet přesnou hodnotou).
+                            Pokud u daného druhu ryby konstanta vyplněna není, použije se tento globální rozsah (dvě hodnoty min &ndash; max).
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="input-group input-group-sm" style="width: 155px;">
+                            <span class="input-group-text bg-white fs-8 fw-semibold text-primary">Min</span>
+                            <input n:name="fish_range_min" id="globalFishMin" class="form-control bg-white global-fish-autosave border-primary-subtle" placeholder="např. 6.0">
+                            <span class="input-group-text bg-white fs-9 text-muted">g/kg</span>
+                        </div>
+                        <div class="input-group input-group-sm" style="width: 155px;">
+                            <span class="input-group-text bg-white fs-8 fw-semibold text-danger">Max</span>
+                            <input n:name="fish_range_max" id="globalFishMax" class="form-control bg-white global-fish-autosave border-danger-subtle" placeholder="např. 8.5">
+                            <span class="input-group-text bg-white fs-9 text-muted">g/kg</span>
+                        </div>
+                        <button type="button" id="btnClearFishRange" class="btn btn-sm btn-outline-secondary" title="Smazat rozsah (vrátí se výpočet podle jednotlivých druhů)">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {foreach $groupedConstants as $groupName => $constantsList}
+                <div class="mb-5">
+                    <h4 class="text-uppercase fs-8 fw-bold text-green border-bottom border-light pb-2 mb-4">{$groupName}</h4>
+                    <div class="row g-4">
+                        {foreach $constantsList as $constData}
+                            {var $const = $constData['info']}
+                            <div class="col-12">
+                                <h6 class="fw-bold mb-2 fs-7 text-dark">{$const->name}</h6>
+                                <div class="row g-3">
+                                    {foreach $constData['options'] as $optionId => $optionName}
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="bg-light-green p-3 rounded-3 border border-white h-100">
+                                                <label n:name="'constant_' . $const->id . '_option_' . $optionId" class="fs-8 fw-bold text-muted mb-1 d-block">{App\Presentation\Balance\BalancePresenter::formatFishSubscripts((string)$optionName)|noescape}</label>
+                                                <input n:name="'constant_' . $const->id . '_option_' . $optionId" class="form-control form-control-sm bg-white constant-autosave"
+                                                    placeholder="Nezadáno"
+                                                    data-autosave-item="{$const->id}"
+                                                    data-autosave-group="{$const->group_id}"
+                                                    data-autosave-option="{$optionId}"
+                                                    data-autosave-link="{link saveConstant! itemId => $const->id, groupId => $const->group_id, optionId => $optionId}">
+                                            </div>
+                                        </div>
+                                    {/foreach}
+                                </div>
+                            </div>
+                        {/foreach}
+                    </div>
+                </div>
+            {/foreach}
+
+            <div class="mt-4 pt-3 border-top border-light d-flex gap-2">
+                {input save, class => 'btn btn-green px-4'}
+            </div>
+        </form>
+    </div>
+</div>
+{/block}
+
+{block scripts}
+<script>
+$(document).ready(function() {
+    var saveTimeout;
+    var globalSaveTimeout;
+    var $indicator = $('#saveIndicator');
+    var $success = $('#saveSuccess');
+
+    function saveGlobalFish() {
+        var minVal = $('#globalFishMin').val();
+        var maxVal = $('#globalFishMax').val();
+        clearTimeout(globalSaveTimeout);
+        $success.addClass('d-none');
+
+        globalSaveTimeout = setTimeout(function() {
+            $indicator.removeClass('d-none');
+            var url = {link saveGlobalFishRange!};
+            $.get(url, { min: minVal, max: maxVal }, function() {
+                $indicator.addClass('d-none');
+                $success.removeClass('d-none');
+                setTimeout(function() { $success.addClass('d-none'); }, 2000);
+            }).fail(function() {
+                $indicator.addClass('d-none');
+                alert('Chyba při ukládání rozsahu pro ryby.');
+            });
+        }, 600);
+    }
+
+    $('.global-fish-autosave').on('input', saveGlobalFish);
+
+    $('#btnClearFishRange').on('click', function() {
+        $('#globalFishMin').val('');
+        $('#globalFishMax').val('');
+        saveGlobalFish();
+    });
+
+    $('.constant-autosave').on('input', function() {
+        var $input = $(this);
+        var itemId = $input.data('autosave-item');
+        var groupId = $input.data('autosave-group');
+        var optionId = $input.data('autosave-option');
+
+        clearTimeout(saveTimeout);
+        $success.addClass('d-none');
+
+        saveTimeout = setTimeout(function() {
+            var value = $input.val();
+            $indicator.removeClass('d-none');
+
+            // Sestavit URL pro signal handler - pouzijeme predgenerovany link z data atributu
+            var link = $input.data('autosave-link') + '&value=' + (value !== '' ? encodeURIComponent(value) : '');
+
+            $.get(link, function(data) {
+                $indicator.addClass('d-none');
+                $success.removeClass('d-none');
+                setTimeout(function() {
+                    $success.addClass('d-none');
+                }, 2000);
+            }).fail(function() {
+                $indicator.addClass('d-none');
+                // Zobrazit chybu
+                $input.addClass('is-invalid');
+                setTimeout(function() {
+                    $input.removeClass('is-invalid');
+                }, 3000);
+            });
+        }, 600);
+    });
+});
+</script>
+{/block}

@@ -1,0 +1,341 @@
+<div
+    class="document-widget p-3"
+    data-upload-url="{link upload!}"
+    data-doc-types='{$docTypesJson|noescape}'
+    data-is-view-mode="{$isViewMode ? 'true' : 'false'}"
+> 
+    {* 1. Horní indikátory dokumentů *}
+    <div class="p-3 rounded-3 bg-light-green border border-white mb-3">
+        <div class="d-flex align-items-center mb-2">
+            <i class="fa-solid fa-folder-open text-green me-2"></i>
+            <span class="text-uppercase fs-8 fw-bold text-muted">Přehled dokumentů rybníka</span>
+        </div>
+        <div class="row g-2">
+            <div class="col-sm-6 col-12">
+                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                        <span class="fw-medium">Nahrané soubory</span>
+                        <i class="fa-solid fa-file-lines text-green"></i>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                        <span class="fs-6 fw-bold text-dark">{count($documents)}</span>
+                        <span class="fs-8 text-muted">({if count($documents) === 1}příloha celkem{elseif count($documents) >= 2 && count($documents) <= 4}přílohy celkem{else}příloh celkem{/if})</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-12">
+                <div class="bg-white p-2 px-3 rounded-2 h-100 border border-light">
+                    <div class="d-flex justify-content-between align-items-center text-muted fs-8 mb-1">
+                        <span class="fw-medium">Poslední nahráno</span>
+                        <i class="fa-regular fa-calendar-check text-green"></i>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-baseline gap-1">
+                        <span class="fs-6 fw-bold text-dark">{if !empty($documents) && isset($documents[0]->created_at)}{$documents[0]->created_at|date:'d. m. Y'}{else}-{/if}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {if !$isViewMode}
+        {* Zóna pro přetažení souborů *}
+        <div id="file-drop-zone" class="mb-3">
+            <div class="dz-message py-2">
+                <i class="fa-solid fa-cloud-arrow-up fa-2x text-green mb-1"></i>
+                <p class="mb-0 fs-7">Přetáhněte soubor(y) sem nebo <strong>klikněte pro výběr</strong></p>
+                <small class="text-muted fs-9">Podpora PDF, Word, Excel, obrázků a dalších formátů</small>
+            </div>
+        </div>
+
+        {* Kontejner pro dynamicky generované řádky souborů *}
+        <div id="file-queue" class="mb-3"></div>
+
+        {* Kontejner pro zobrazení chybové hlášky, standardně skrytý *}
+        <div id="file-queue-error" class="alert alert-danger d-none" role="alert"></div>
+
+        {* Tlačítko pro nahrání, které se zobrazí, jen když jsou soubory ve frontě *}
+        <button id="upload-all-btn" class="btn btn-green w-100 d-none mb-3">
+            <i class="fa-solid fa-upload me-1"></i> Nahrát vše
+        </button>
+    {/if}
+
+    {* Seznam již nahraných dokumentů *}
+    <div n:snippet="documentList">
+        {if empty($documents)}
+            <div class="p-4 text-center text-muted">
+                <i class="fa-regular fa-folder-open fs-2 text-green mb-2 d-block opacity-50"></i>
+                <div>Zatím nebyly nahrány žádné dokumenty.</div>
+            </div>
+        {else}
+            <div class="d-flex flex-column gap-2 mh-350p overflow-auto pe-1">
+                {foreach $documents as $doc}
+                    {var $ext = strtolower(pathinfo($doc->name, PATHINFO_EXTENSION))}
+                    <div class="bg-light-green p-2 px-3 rounded-3 border border-white d-flex justify-content-between align-items-center">
+                        <a href="{link download!, documentId => $doc->id, inline => true}" target="_blank" rel="noopener noreferrer" class="d-flex align-items-center text-decoration-none text-dark overflow-hidden me-2" title="Otevřít {$doc->name} v nové záložce">
+                            {if $ext === 'pdf'}
+                                <i class="fa-regular fa-file-pdf text-danger fs-5 me-2 flex-shrink-0"></i>
+                            {elseif in_array($ext, ['xls', 'xlsx', 'csv'])}
+                                <i class="fa-regular fa-file-excel text-green fs-5 me-2 flex-shrink-0"></i>
+                            {elseif in_array($ext, ['doc', 'docx'])}
+                                <i class="fa-regular fa-file-word text-primary fs-5 me-2 flex-shrink-0"></i>
+                            {elseif in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])}
+                                <i class="fa-regular fa-file-image text-warning fs-5 me-2 flex-shrink-0"></i>
+                            {else}
+                                <i class="fa-regular fa-file-lines text-secondary fs-5 me-2 flex-shrink-0"></i>
+                            {/if}
+                            <div class="overflow-hidden">
+                                <div class="fw-bold fs-7 text-truncate">{$doc->name}</div>
+                                <div class="d-flex align-items-center gap-1 mt-1">
+                                    <span n:if="$doc->document_type_name" class="badge bg-white text-muted border fs-9 fw-normal">
+                                        {$doc->document_type_name}
+                                    </span>
+                                    <small n:if="isset($doc->created_at)" class="text-muted fs-9">
+                                        {$doc->created_at|date:'d. m. Y'}
+                                    </small>
+                                </div>
+                            </div>
+                        </a>
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                            <a href="{link download!, documentId => $doc->id, inline => false}" class="btn btn-sm btn-white border shadow-xs text-dark py-1 px-2 fs-8" title="Stáhnout do počítače">
+                                <i class="fa-solid fa-download"></i>
+                            </a>
+                            {if !$isViewMode}
+                                <a n:href="delete!, documentId => $doc->id, isViewMode => $isViewMode" class="btn btn-sm btn-outline-danger py-1 px-2 fs-8 ajax" title="Smazat">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </a>
+                            {/if}
+                        </div>
+                    </div>
+                {/foreach}
+            </div>
+        {/if}
+    </div>
+</div>
+
+
+
+{* ČÁST 2: Hlavní logika, která může obsahovat JS template literály. Tento blok MÁ n:syntax="off". *}
+<script n:syntax="off">
+// Použijeme samovolající se anonymní funkci (IIFE).
+// Tím zajistíme, že se kód spustí okamžitě po vložení snippetu do stránky (i při AJAXu),
+// což zaručí, že komponenta bude vždy interaktivní.
+(function() {
+    const widget = document.querySelector('.document-widget');
+    if (!widget) return;
+
+    // Zabráníme vícenásobné inicializaci, pokud by se snippet z nějakého důvodu nepřekreslil správně.
+    if (widget.dataset.initialized === 'true') return;
+    widget.dataset.initialized = 'true';
+
+    const isViewMode = widget.dataset.isViewMode === 'true';
+    if (isViewMode) return; // V režimu pro čtení nic neinicializujeme
+
+    const dropZone = document.getElementById('file-drop-zone');
+    const fileQueueContainer = document.getElementById('file-queue');
+    const uploadAllBtn = document.getElementById('upload-all-btn');
+    const errorContainer = document.getElementById('file-queue-error');
+
+    // Skrytý input pro výběr souborů kliknutím
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.multiple = true;
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+
+    // Načteme data bezpečně z data- atributů
+    const docTypes = JSON.parse(widget.dataset.docTypes || '{}');
+    const uploadUrl = widget.dataset.uploadUrl;
+
+    let fileQueue = []; // Pole pro uchování File objektů
+
+
+    // --- Funkce pro přidání souboru do fronty a UI ---
+    const addFileToQueue = (file) => {
+        const fileId = `file-${Date.now()}-${Math.random()}`;
+        file.queueId = fileId; // Přidáme unikátní ID k objektu souboru
+
+        // Při přidání nového souboru skryjeme případnou starou chybovou hlášku
+        errorContainer.classList.add('d-none');
+
+        fileQueue.push(file);
+
+        const item = document.createElement('div');
+        item.className = 'file-queue-item';
+        item.id = fileId;
+
+        // Vytvoření selectu pro typy dokumentů
+        let optionsHtml = '<option value="">- Vyberte typ -</option>';
+        for (const [id, name] of Object.entries(docTypes)) {
+            optionsHtml += `<option value="${id}">${name}</option>`;
+        }
+
+        item.innerHTML = `
+            <div class="flex-grow-1">
+                <input type="text" class="form-control form-control-sm" data-role="name" value="${file.name}" placeholder="Název dokumentu">
+            </div>
+            <div>
+                <select class="form-select form-select-sm" data-role="typeId">${optionsHtml}</select>
+            </div>
+            <button type="button" class="btn-close" data-role="remove" title="Odstranit"></button>
+        `;
+
+        fileQueueContainer.appendChild(item);
+        updateUploadButtonVisibility();
+    };
+
+    const updateUploadButtonVisibility = () => {
+        const isVisible = fileQueue.length > 0;
+        uploadAllBtn.classList.toggle('d-none', !isVisible);
+    };
+
+    // --- Event Listeners ---
+
+    // 1. Globální listenery pro zabránění otevření souboru v prohlížeči
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        window.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+    });
+
+    // 2. Listenery pro naši "drop zone"
+    dropZone.addEventListener('click', () => {
+        fileInput.click();
+    });
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('is-dragover');
+    });
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('is-dragover');
+    });
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('is-dragover');
+        Array.from(e.dataTransfer.files).forEach(addFileToQueue);
+    });
+
+    // 3. Listener pro skrytý file input
+    fileInput.addEventListener('change', () => {
+        Array.from(fileInput.files).forEach(addFileToQueue);
+        fileInput.value = ''; // Reset pro možnost vybrat stejný soubor znovu
+    });
+
+    // 4. Listener pro odstraňování souborů z fronty
+    fileQueueContainer.addEventListener('click', (e) => {
+        if (e.target.dataset.role === 'remove') {
+            const item = e.target.closest('.file-queue-item');
+            if (item) {
+                fileQueue = fileQueue.filter(f => f.queueId !== item.id);
+                item.remove();
+                updateUploadButtonVisibility();
+            }
+        }
+    });
+
+    // 5. Listener pro tlačítko "Nahrát vše"
+    uploadAllBtn.addEventListener('click', async () => {
+        uploadAllBtn.disabled = true;
+        uploadAllBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Nahrávám...';
+
+        // Skryjeme chybovou hlášku při každém novém pokusu o nahrání
+        errorContainer.classList.add('d-none');
+
+        // --- VALIDACE PŘED ODESLÁNÍM ---
+        let hasError = false;
+        for (const file of fileQueue) {
+            const itemElement = document.getElementById(file.queueId);
+            const typeIdSelect = itemElement.querySelector('[data-role="typeId"]');
+            itemElement.style.borderColor = ''; // Reset
+
+            if (!typeIdSelect.value) {
+                itemElement.style.borderColor = 'red';
+                hasError = true;
+            }
+        }
+
+        if (hasError) {
+            // Místo alertu zobrazíme zprávu v našem kontejneru
+            errorContainer.textContent = 'U všech souborů je nutné vybrat typ dokumentu.';
+            errorContainer.classList.remove('d-none');
+            // Zastavíme nahrávání a obnovíme tlačítko
+            uploadAllBtn.disabled = false;
+            uploadAllBtn.textContent = 'Nahrát vše';
+            return; // Ukončíme funkci
+        }
+
+        // Pole pro sledování ID úspěšně nahraných souborů
+        const successfullyUploadedIds = [];
+
+        for (const file of fileQueue) {
+            const itemElement = document.getElementById(file.queueId);
+            if (!itemElement) {
+                continue;
+            }
+
+            itemElement.style.opacity = '0.5'; // Vizuální indikace zpracování
+
+            const nameInput = itemElement.querySelector('[data-role="name"]');
+            const typeIdSelect = itemElement.querySelector('[data-role="typeId"]');
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('name', nameInput.value);
+            formData.append('isViewMode', isViewMode); // Přidáme aktuální stav zobrazení
+
+            const selectedOption = typeIdSelect.options[typeIdSelect.selectedIndex];
+            formData.append('typeId', selectedOption ? selectedOption.value : '');
+
+            try {
+                const response = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest', // Důležité pro Nette, aby rozpoznalo AJAX
+                    },
+                    body: formData
+                });
+
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    console.error('DocumentsControl.latte: Server returned error for file:', file.name, 'Message:', payload.message);
+                    // Pokud server vrátí chybu (např. 400 Bad Request), vyhodíme ji, aby ji chytil catch blok
+                    throw new Error(payload.message || `Chyba serveru: ${response.statusText}`);
+                }
+
+                // Klíčový krok: Předáme payload Nette, aby překreslilo snippety.
+                if (payload.snippets) {
+
+                    var documentsSnippet = payload.snippets["snippet-documentWidget-documentList"]
+                    $("#snippet-documentWidget-documentList").empty().append(documentsSnippet);
+                }
+
+                // Pouze si poznačíme ID souboru, který byl úspěšně nahrán.
+                successfullyUploadedIds.push(file.queueId);
+
+            } catch (error) { // Zpracování chyby zůstává stejné
+                console.error('DocumentsControl.latte: Error during file upload for:', file.name, error);
+                itemElement.style.borderColor = 'red';
+                itemElement.style.opacity = '1';
+                break; // Přerušíme nahrávání dalších souborů
+            }
+        }
+
+
+        // Až po dokončení všech nahrávání odstraníme úspěšné položky z UI a z fronty.
+        for (const queueId of successfullyUploadedIds) {
+            const itemElement = document.getElementById(queueId);
+            if (itemElement) {
+                itemElement.remove();
+            }
+        }
+        fileQueue = fileQueue.filter(f => !successfullyUploadedIds.includes(f.queueId));
+
+        // Reset tlačítka a viditelnosti po dokončení
+        updateUploadButtonVisibility();
+        uploadAllBtn.disabled = false;
+        uploadAllBtn.textContent = 'Nahrát vše';
+    });
+
+})();
+</script>

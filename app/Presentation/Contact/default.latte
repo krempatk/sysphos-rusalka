@@ -1,0 +1,203 @@
+{block content}
+<div class="d-flex justify-content-between align-items-center mb-3">
+	<h1 n:block="title" class="h2 mb-0">Kontakty {if !($isGlobalAdmin ?? true)}<small class="fs-6 text-muted fw-normal">({$scopedSubjectName ?? 'Můj subjekt'})</small>{/if}</h1>
+	<div class="d-flex gap-2 align-items-center">
+		<span n:snippet="filterButton">
+			{var $activeFilterCount = count(array_filter($filter))}
+			<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat kontakty">
+				<i class="fa-solid fa-filter me-1"></i> Filtrovat
+				<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+			</button>
+		</span>
+		<a n:href="add" class="btn btn-sm btn-green">
+			<i class="fa-solid fa-plus me-1"></i> Přidat
+		</a>
+	</div>
+</div>
+
+<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+	<div class="py-2 mb-3">
+		<form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+			<div class="row g-3 align-items-end">
+				<div n:foreach="$filterConfig as $name => $config" class="col-md-auto" n:if="$config['type'] === 'text'">
+					<label for="filter-{$name}" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">{$config['label']}</label>
+					<input type="text" name="{$name}" id="filter-{$name}" class="form-control form-control-sm" value="{$filter[$name] ?? ''}">
+				</div>
+				
+				{if $isGlobalAdmin ?? true}
+				<div class="col-md-auto">
+					<label for="filter-subject_type_code" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">Typ subjektu</label>
+					<select name="subject_type_code" id="filter-subject_type_code" class="form-select form-select-sm"
+							data-nette-toggle-dependent-select="{link updateSubjectSelect!}">
+						<option value="">- Všechny typy -</option>
+						<option n:foreach="$catalogTypes as $typeCode => $typeName" value="{$typeCode}" n:attr="selected => ($filter['subject_type_code'] ?? null) === $typeCode">{$typeName}</option>
+					</select>
+				</div>
+				<div id="filter-subject_id-container" n:class="'col-md-auto', empty($filter['subject_type_code']) || empty($subjects) ? 'd-none' : ''">
+					<label for="filter-subject_id" class="fs-8 fw-bold text-muted text-uppercase mb-1 d-block">Název subjektu</label>
+					<select name="subject_id" id="filter-subject_id" class="form-select form-select-sm">
+						<option value="">- Všechny subjekty -</option>
+						<option n:foreach="$subjects as $subId => $subName" value="{$subId}" n:attr="selected => (string)($filter['subject_id'] ?? '') === (string)$subId">{$subName}</option>
+					</select>
+				</div>
+				{/if}
+
+				<div class="col-md-auto">
+					<a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green" title="Zrušit filtr"><i class="fa-solid fa-xmark me-1"></i>Resetovat</a>
+				</div>
+			</div>
+		</form>
+	</div>
+</div>
+
+<div n:snippet="list" class="ajax-list">
+	<div class="contextual-actions text-primary-emphasis mb-3">
+		<strong id="selection-counter"></strong>
+		{if $user->isAllowed('Contact', 'delete')}
+			<div class="ms-auto">
+				<button id="bulk-delete-btn" class="btn btn-sm btn-danger" title="Přesunout vybrané do koše" data-href="{link bulkDelete!}">
+					<i class="fa-solid fa-trash"></i> Odstranit
+				</button>
+			</div>
+		{/if}
+	</div>
+	<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+		<div class="card-body p-2 px-3">
+			<div class="table-responsive mb-0">
+				<table class="table align-middle mb-0 fs-8 list-view-table">
+					<thead class="border-bottom border-light">
+						<tr>
+							<th class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllContacts" title="Vybrat vše"></th>
+							<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-id, 'ID'}</th>
+							<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-name, 'Jméno'}</th>
+							<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-email, 'Email'}</th>
+							<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-phone, 'Telefon'}</th>
+							<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">Subjekt</th>
+							<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">Účet</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr n:foreach="$contacts as $contact" {if $user->isAllowed('Contact', 'edit')}data-href="{link edit $contact->id}" style="cursor: pointer;"{/if}>
+							<td class="ps-3">
+								<input n:if="$user->id !== $contact->id" type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="contactIds[]" value="{$contact->id}" onclick="event.stopPropagation()">
+							</td>
+							<td class="px-3"><span class="text-muted fs-8">{$contact->id}</span></td>
+							<td class="px-3"><span class="fw-bold text-dark fs-7">{$contact->name}</span></td>
+							<td class="px-3"><span class="text-dark">{$contact->email}</span></td>
+							<td class="px-3"><span class="text-dark">{$contact->phone}</span></td>
+							<td class="px-3">
+								<span n:if="$contact->subject_name" class="fw-medium text-dark">
+									{$contact->subject_name}
+									<small class="text-muted">({$catalogTypes[$contact->subject_type_code] ?? $contact->subject_type_code})</small>
+								</span>
+								<span n:else class="text-muted">-</span>
+							</td>
+							<td class="px-3">
+								<span n:if="$contact->username" class="badge bg-green"><i class="fa-solid fa-check"></i></span>
+								<span n:else class="badge bg-white text-muted border fs-9 fw-normal">Ne</span>
+							</td>
+						</tr>
+						<tr n:if="!$contacts">
+							<td colspan="7" class="text-center p-4 text-muted">Nebyly nalezeny žádné kontakty.</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+	<div class="d-flex justify-content-between align-items-center mt-4">
+		<div class="fs-7 text-muted" n:if="$paginator->itemCount > 0">
+			{var $firstItem = ($paginator->page - 1) * $paginator->itemsPerPage + 1}
+			{var $lastItem = min($paginator->itemCount, $firstItem + $paginator->itemsPerPage - 1)}
+			Zobrazeno {$firstItem}–{$lastItem} z {$paginator->itemCount} položek
+		</div>
+		{control paginator}
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script>
+$(function () {
+    // Inicializace univerzálního správce seznamu pro kontakty
+    initializeListView({
+        containerSelector: '.ajax-list',
+        tableSelector: '.list-view-table',
+        checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllContacts', // Změněno ID pro kontakty
+        contextualActionsSelector: '.contextual-actions',
+        selectionCounterSelector: '#selection-counter',
+        selectionLabel: {
+            one: 'kontakt vybrán',
+            few: 'kontakty vybrány',
+            many: 'kontaktů vybráno'
+        },
+        bulkActions: [
+            {
+                buttonSelector: '#bulk-delete-btn',
+                confirmationMessage: 'Opravdu chcete přesunout vybrané kontakty do koše?',
+                // Klíč musí odpovídat parametru v ContactPresenter::handleBulkDelete()
+                dataKey: 'contactIds'
+            }
+        ]
+    });
+
+
+	// Dependent select logic for filter form (subject_type_code and subject_id)
+	const filterSubjectTypeSelect = document.getElementById('filter-subject_type_code');
+	const filterSubjectIdSelect = document.getElementById('filter-subject_id');
+	const filterSubjectIdContainer = document.getElementById('filter-subject_id-container');
+
+	if (filterSubjectTypeSelect && filterSubjectIdSelect) {
+		const updateFilterSubjectIdSelect = async (selectedType, currentSubjectId) => {
+			if (!selectedType) {
+				filterSubjectIdSelect.innerHTML = '<option value="">- Vyberte subjekt -</option>';
+				filterSubjectIdSelect.disabled = true;
+				filterSubjectIdContainer.style.display = 'none';
+				return;
+			}
+
+			const ajaxUrl = filterSubjectTypeSelect.dataset.netteToggleDependentSelect;
+			if (!ajaxUrl) {
+				console.error('Missing data-nette-toggle-dependent-select attribute on filter-subject_type_code select.');
+				return;
+			}
+
+			const url = ajaxUrl + '&subjectType=' + selectedType;
+			const response = await fetch(url);
+			const data = await response.json();
+
+			filterSubjectIdSelect.innerHTML = '<option value="">- Vyberte subjekt -</option>';
+			for (const id in data.subjects) {
+				const option = document.createElement('option');
+				option.value = id;
+				option.textContent = data.subjects[id];
+				filterSubjectIdSelect.appendChild(option);
+			}
+
+			if (currentSubjectId && data.subjects[currentSubjectId]) {
+				filterSubjectIdSelect.value = currentSubjectId;
+			}
+
+			filterSubjectIdSelect.disabled = Object.keys(data.subjects).length === 0;
+			filterSubjectIdContainer.style.display = Object.keys(data.subjects).length === 0 ? 'none' : 'block';
+		};
+
+		// Uložíme aktuální hodnotu pro případné znovunastavení po AJAX aktualizaci
+		const currentFilterSubjectId = filterSubjectIdSelect.dataset.currentValue || {$currentFilterSubjectIdJson|noescape};
+		if (currentFilterSubjectId) {
+			filterSubjectIdSelect.dataset.currentValue = currentFilterSubjectId;
+		}
+
+		filterSubjectTypeSelect.addEventListener('change', (event) => {
+			updateFilterSubjectIdSelect(event.target.value, null); // Vyčistíme subject_id při změně typu
+		});
+
+		// Počáteční naplnění, pokud je typ subjektu již vybrán (např. při načtení stránky s filtrem)
+		if (filterSubjectTypeSelect.value) updateFilterSubjectIdSelect(filterSubjectTypeSelect.value, currentFilterSubjectId);
+		else filterSubjectIdContainer.style.display = 'none'; // Skryjeme, pokud není vybrán žádný typ
+	}
+});
+</script>
+{/block}

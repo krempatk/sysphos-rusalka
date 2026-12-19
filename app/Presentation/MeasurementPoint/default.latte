@@ -1,0 +1,198 @@
+{block content}
+<div class="container-fluid">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<h1 n:block="title" class="h2 mb-0">Monitorovací profily</h1>
+		<div class="d-flex gap-2 align-items-center">
+			<button id="toggle-map-btn" type="button" class="btn btn-sm btn-light-green {if $showMap}active{/if}" title="Zobrazit/skrýt mapu" data-url="{link toggleMap!}">
+				<i class="fa-solid fa-map-location-dot me-1"></i> Mapa
+			</button>
+			<span n:snippet="filterButton">
+				{var $activeFilterCount = count(array_filter($filter))}
+				<button class="btn btn-sm btn-light-green {$activeFilterCount > 0 ? 'active' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse" title="Filtrovat profily">
+					<i class="fa-solid fa-filter me-1"></i> Filtrovat
+					<span n:if="$activeFilterCount > 0" class="badge bg-green ms-1">{$activeFilterCount}</span>
+				</button>
+			</span>
+			{if $user->isAllowed('MeasurementPoint', 'add')}
+				<a n:href="add" class="btn btn-sm btn-green"><i class="fa-solid fa-plus me-1"></i>Přidat</a>
+			{/if}
+		</div>
+	</div>
+
+	<div class="collapse{if count(array_filter($filter)) > 0} show{/if} mb-3" id="filterCollapse">
+		<div class="py-2 mb-3">
+			<form class="ajax-filter-form" data-ajax-url="{link updateFilters!}">
+				<div class="row g-3 align-items-end">
+					<div class="col-md-auto">
+						<label for="filter-name" class="form-label">Název</label>
+						<input type="text" name="name" id="filter-name" class="form-control form-control-sm" value="{$filter['name'] ?? ''}">
+					</div>
+					<div class="col-md-auto">
+						<label for="filter-source" class="form-label">Zdroj dat</label>
+						<input type="text" name="source" id="filter-source" class="form-control form-control-sm" value="{$filter['source'] ?? ''}">
+					</div>
+					<div class="col-md-auto">
+						<label for="filter-pond_id" class="form-label">Rybník</label>
+						<select name="pond_id" id="filter-pond_id" class="form-select form-select-sm">
+							<option value="">- Všechny -</option>
+							{foreach $ponds as $id => $name}<option value="{$id}" {if ($filter['pond_id'] ?? '') == $id}selected{/if}>{$name}</option>{/foreach}
+						</select>
+					</div>
+					<div class="col-md-auto">
+						<label for="filter-type" class="form-label">Typ</label>
+						<select name="type" id="filter-type" class="form-select form-select-sm">
+							<option value="">- Všechny -</option>
+							{foreach $types as $id => $label}<option value="{$id}" {if ($filter['type'] ?? '') === (string)$id}selected{/if}>{$label}</option>{/foreach}
+						</select>
+					</div>
+					<div class="col-md-auto">
+						<a id="clearFilterBtn" href="{link this, filter => []}" class="btn btn-sm btn-light-green"><i class="fa-solid fa-xmark"></i></a>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div id="map-wrapper" n:class="$showMap ? '' : 'd-none', 'mb-3'">
+		<div id="map" style="height: 400px;">
+			<div class="position-absolute top-0 start-0 z-3 m-3 d-flex flex-column gap-2">
+				<div class="dropdown dropend">
+					<button class="btn btn-sm btn-light bg-opacity-75 shadow-sm" type="button" id="layersDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Zobrazit/skrýt vrstvy">
+						<span class="icon-wrapper"><i class="fa-solid fa-layer-group"></i></span>
+						<span class="spinner-wrapper d-none">
+							<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+						</span>
+					</button>
+					<div class="dropdown-menu p-2" aria-labelledby="layersDropdown" id="layers-menu">
+						<div class="form-check">
+							<input class="form-check-input layer-toggle-check" type="checkbox" value="dynamic-ponds" id="layer-check-dynamic-ponds">
+							<label class="form-check-label user-select-none fs-7" for="layer-check-dynamic-ponds">Rybníky</label>
+						</div>
+					<div class="form-check">
+						<input class="form-check-input layer-toggle-check" type="checkbox" value="measurement-points" id="layer-check-measurement-points" checked>
+						<label class="form-check-label user-select-none fs-7" for="layer-check-measurement-points">Monitorovací profily</label>
+					</div>
+						<div class="form-check">
+							<input class="form-check-input layer-toggle-check" type="checkbox" value="watercourses" id="layer-check-watercourses">
+							<label class="form-check-label user-select-none fs-7" for="layer-check-watercourses">Vodní toky</label>
+						</div>
+						<hr class="my-1">
+						<div class="form-check">
+							<input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_cadastral" id="layer-check-cadastral">
+							<label class="form-check-label user-select-none fs-7" for="layer-check-cadastral">Katastrální mapa</label>
+						</div>
+						<div class="form-check">
+							<input class="form-check-input layer-toggle-check" type="checkbox" value="cuzk_orthophoto" id="layer-check-orthophoto">
+							<label class="form-check-label user-select-none fs-7" for="layer-check-orthophoto">Letecká mapa</label>
+						</div>
+					</div>
+				</div>
+			</div>
+			{include '../Components/mapLegend.latte'}
+			{include '../Components/mapTimeline.latte'}
+		</div>
+	</div>
+
+	<div n:snippet="list" class="ajax-list">
+		<div class="contextual-actions text-primary-emphasis mb-3">
+			<strong id="selection-counter"></strong>
+			{if $user->isAllowed('MeasurementPoint', 'delete')}
+				<div class="ms-auto">
+					<button id="bulk-delete-btn" class="btn btn-sm btn-danger" data-href="{link bulkDelete!}"><i class="fa-solid fa-trash"></i> Odstranit</button>
+				</div>
+			{/if}
+		</div>
+
+		<div class="card border border-light-subtle shadow-sm rounded-3 overflow-hidden">
+			<div class="card-body p-2 px-3">
+				<div class="table-responsive mb-0">
+					<table class="table align-middle mb-0 fs-8 list-view-table">
+						<thead class="border-bottom border-light">
+							<tr>
+								<th n:if="$user->isAllowed('MeasurementPoint', 'delete')" class="ps-3 py-3" style="width: 40px;"><input type="checkbox" class="form-check-input fs-5 mt-0" id="checkAllPoints" title="Vybrat vše"></th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-id, 'ID'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-name, 'Název profilu'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-source, 'Zdroj dat'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-pond_name, 'Rybník'}</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">Subjekt</th>
+								<th class="py-3 px-3 fs-8 text-uppercase fw-bold text-muted">{control sortingControl-type, 'Typ'}</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr n:foreach="$points as $point" data-href="{link edit $point->id}" style="cursor: pointer;">
+								<td n:if="$user->isAllowed('MeasurementPoint', 'delete')" class="ps-3"><input type="checkbox" class="form-check-input list-view-checkbox fs-5 mt-0" name="pointIds[]" value="{$point->id}"></td>
+								<td class="px-3"><span class="text-muted fs-8">{$point->id}</span></td>
+								<td class="px-3"><span class="fw-bold text-dark fs-7">{$point->name}</span></td>
+								<td class="px-3">
+									<span n:if="!empty($point->source)" class="badge bg-white text-muted border fs-9 fw-normal">{$point->source}</span>
+									<span n:if="empty($point->source)" class="text-muted">-</span>
+								</td>
+								<td class="px-3">
+									<span n:if="!empty($point->pond_name)" class="fw-semibold text-dark">{$point->pond_name}</span>
+									<span n:if="empty($point->pond_name)" class="text-muted">-</span>
+								</td>
+								<td class="px-3">
+									<span n:if="!empty($point->subject_name)" class="badge bg-white text-muted border fs-9 fw-normal">{$point->subject_name}</span>
+									<span n:if="empty($point->subject_name)" class="text-muted">-</span>
+								</td>
+								<td class="px-3">
+									<span class="badge bg-light-green text-dark border border-white fs-9 fw-normal">{$types[$point->type] ?? $point->type}</span>
+								</td>
+							</tr>
+							<tr n:if="!$points">
+								<td colspan="{$user->isAllowed('MeasurementPoint', 'delete') ? 7 : 6}" class="text-center p-4 text-muted">Nebyly nalezeny žádné profily.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<div class="d-flex justify-content-between align-items-center mt-4">
+			<div class="fs-7 text-muted">{if $paginator->itemCount > 0}Položky: {($paginator->page - 1) * $paginator->itemsPerPage + 1} &ndash; {min($paginator->itemCount, $paginator->page * $paginator->itemsPerPage)} z {$paginator->itemCount}{/if}</div>
+			{control paginator}{control itemsPerPageControl}
+		</div>
+	</div>
+</div>
+{/block}
+
+{block scripts}
+<script src="{$basePath}/js/turf.min.js"></script>
+<script src="{$basePath}/js/list-view-manager.js"></script>
+<script src="{$basePath}/js/MapManager.js"></script>
+<script>
+$(function () {
+    let mapManager = new MapManager('map', {
+        context: 'measurement-list',
+        wmsLayers: {$wmsLayers},
+        apiGeoJsonProxyUrl: {$apiGeoJsonProxyUrl|noescape},
+        initialMeasurementPointsGeoJson: {$measurementPointsGeoJson|noescape}
+    });
+
+    initializeListView({
+        containerSelector: '.ajax-list', tableSelector: '.list-view-table', checkboxSelector: '.list-view-checkbox',
+        checkAllSelector: '#checkAllPoints', contextualActionsSelector: '.contextual-actions', selectionCounterSelector: '#selection-counter',
+        selectionLabel: { one: 'profil vybrán', few: 'profily vybrány', many: 'profilů vybráno' },
+        bulkActions: [{ buttonSelector: '#bulk-delete-btn', confirmationMessage: 'Opravdu chcete smazat vybrané profily?', dataKey: 'pointIds' }]
+    });
+
+    $(document).on('click', '#toggle-map-btn', function(e) {
+        e.preventDefault();
+        const btn = $(this);
+        const currentlyVisible = !$('#map-wrapper').hasClass('d-none');
+
+        $.nette.ajax({
+            url: btn.data('url'),
+            data: { visible: currentlyVisible ? 0 : 1 },
+            success: () => {
+                $('#map-wrapper').toggleClass('d-none');
+                btn.toggleClass('active');
+                if (!$('#map-wrapper').hasClass('d-none')) {
+                    mapManager.map.resize();
+                }
+            }
+        });
+    });
+
+});
+</script>
+{/block}
